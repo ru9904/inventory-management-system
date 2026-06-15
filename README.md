@@ -32,17 +32,6 @@
 - `sales_order_item`：銷售單明細
 - `inventory_record`：庫存異動紀錄
 
-## 檔案說明
-
-```text
-inventory-management-db/
-├── README.md
-├── schema.sql          # 建立資料表與關聯
-├── insert_data.sql     # 測試資料
-├── queries.sql         # 查詢範例
-└── docs/
-    └── erd.png         # ERD 圖
-
 ## 本系統主要分成三個流程：
 
 1. 採購流程
@@ -53,6 +42,18 @@ inventory-management-db/
 
 3. 庫存查詢流程
    查詢商品資料 → 查詢目前庫存 → 查詢庫存異動紀錄
+
+
+## 檔案說明
+
+```text
+inventory-management-db/
+├── README.md
+├── schema.sql          # 建立資料表與關聯
+├── insert_data.sql     # 測試資料
+├── queries.sql         # 查詢範例
+└── docs/
+    └── erd.png         # ERD 圖
 
 
 ## 功能與查詢範例
