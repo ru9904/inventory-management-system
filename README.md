@@ -32,6 +32,7 @@
 - `sales_order_item`：銷售單明細
 - `inventory_record`：庫存異動紀錄
 
+
 ## 本系統主要分成三個流程：
 
 1. 採購流程
