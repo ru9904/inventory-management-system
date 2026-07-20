@@ -1,0 +1,105 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.errors import database_error_message
+from app.schemas import InventoryAdjustmentCreate
+
+router = APIRouter(prefix="/inventory", tags=["inventory"])
+
+
+@router.get("")
+def list_inventory(db: Session = Depends(get_db)) -> list[dict]:
+    rows = db.execute(
+        text(
+            """
+            SELECT product_id, product_code, product_name, category, price,
+                   quantity,
+                   CASE
+                       WHEN quantity = 0 THEN '無庫存'
+                       WHEN quantity <= 20 THEN '低庫存'
+                       ELSE '庫存正常'
+                   END AS stock_status
+            FROM product
+            ORDER BY product_id
+            """
+        )
+    ).mappings()
+    return [dict(row) for row in rows]
+
+
+@router.get("/records")
+def list_inventory_records(db: Session = Depends(get_db)) -> list[dict]:
+    rows = db.execute(
+        text(
+            """
+            SELECT ir.inventory_record_id, ir.product_id, p.product_code,
+                   p.product_name, ir.record_time, ir.change_type,
+                   ir.change_quantity
+            FROM inventory_record ir
+            INNER JOIN product p ON p.product_id = ir.product_id
+            ORDER BY ir.record_time DESC, ir.inventory_record_id DESC
+            """
+        )
+    ).mappings()
+    return [dict(row) for row in rows]
+
+
+@router.get("/low-stock")
+def list_low_stock(threshold: int = 30, db: Session = Depends(get_db)) -> list[dict]:
+    rows = db.execute(
+        text(
+            """
+            SELECT product_id, product_code, product_name, category, quantity
+            FROM product
+            WHERE quantity <= :threshold
+            ORDER BY quantity ASC, product_id ASC
+            """
+        ),
+        {"threshold": threshold},
+    ).mappings()
+    return [dict(row) for row in rows]
+
+
+@router.post("/adjustments", status_code=status.HTTP_201_CREATED)
+def create_inventory_adjustment(
+    payload: InventoryAdjustmentCreate,
+    db: Session = Depends(get_db),
+) -> dict:
+    try:
+        result = db.execute(
+            text(
+                """
+                INSERT INTO inventory_record
+                    (product_id, record_time, change_type, change_quantity)
+                VALUES
+                    (:product_id, NOW(), :change_type, :change_quantity)
+                """
+            ),
+            payload.model_dump(),
+        )
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail=database_error_message(exc, "庫存調整失敗，請確認商品是否存在與異動數量是否正確"),
+        ) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="系統錯誤，庫存調整失敗，請稍後再試") from exc
+
+    row = db.execute(
+        text(
+            """
+            SELECT inventory_record_id, product_id, record_time,
+                   change_type, change_quantity
+            FROM inventory_record
+            WHERE inventory_record_id = :inventory_record_id
+            """
+        ),
+        {"inventory_record_id": result.lastrowid},
+    ).mappings().first()
+    return dict(row)
