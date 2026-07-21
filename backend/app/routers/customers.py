@@ -5,12 +5,12 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.errors import database_error_message
-from app.schemas import PartnerCreate, PartnerUpdate
+from app.schemas import CustomerResponse, PartnerCreate, PartnerUpdate
 
 router = APIRouter(prefix="/customers", tags=["customers"])
 
 
-@router.get("")
+@router.get("", response_model=list[CustomerResponse])
 def list_customers(keyword: str | None = None, db: Session = Depends(get_db)) -> list[dict]:
     keyword_filter = f"%{keyword}%" if keyword else None
     rows = db.execute(
@@ -33,7 +33,7 @@ def list_customers(keyword: str | None = None, db: Session = Depends(get_db)) ->
     return [dict(row) for row in rows]
 
 
-@router.get("/{customer_id}")
+@router.get("/{customer_id}", response_model=CustomerResponse)
 def get_customer(customer_id: int, db: Session = Depends(get_db)) -> dict:
     row = db.execute(
         text(
@@ -51,7 +51,7 @@ def get_customer(customer_id: int, db: Session = Depends(get_db)) -> dict:
     return dict(row)
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=CustomerResponse, status_code=status.HTTP_201_CREATED)
 def create_customer(payload: PartnerCreate, db: Session = Depends(get_db)) -> dict:
     try:
         result = db.execute(
@@ -90,7 +90,7 @@ def create_customer(payload: PartnerCreate, db: Session = Depends(get_db)) -> di
     return dict(row)
 
 
-@router.put("/{customer_id}")
+@router.put("/{customer_id}", response_model=CustomerResponse)
 def update_customer(
     customer_id: int,
     payload: PartnerUpdate,

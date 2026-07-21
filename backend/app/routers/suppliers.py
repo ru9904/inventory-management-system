@@ -5,12 +5,12 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.errors import database_error_message
-from app.schemas import PartnerCreate, PartnerUpdate
+from app.schemas import PartnerCreate, PartnerUpdate, SupplierResponse
 
 router = APIRouter(prefix="/suppliers", tags=["suppliers"])
 
 
-@router.get("")
+@router.get("", response_model=list[SupplierResponse])
 def list_suppliers(keyword: str | None = None, db: Session = Depends(get_db)) -> list[dict]:
     keyword_filter = f"%{keyword}%" if keyword else None
     rows = db.execute(
@@ -33,7 +33,7 @@ def list_suppliers(keyword: str | None = None, db: Session = Depends(get_db)) ->
     return [dict(row) for row in rows]
 
 
-@router.get("/{supplier_id}")
+@router.get("/{supplier_id}", response_model=SupplierResponse)
 def get_supplier(supplier_id: int, db: Session = Depends(get_db)) -> dict:
     row = db.execute(
         text(
@@ -51,7 +51,7 @@ def get_supplier(supplier_id: int, db: Session = Depends(get_db)) -> dict:
     return dict(row)
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=SupplierResponse, status_code=status.HTTP_201_CREATED)
 def create_supplier(payload: PartnerCreate, db: Session = Depends(get_db)) -> dict:
     try:
         result = db.execute(
@@ -90,7 +90,7 @@ def create_supplier(payload: PartnerCreate, db: Session = Depends(get_db)) -> di
     return dict(row)
 
 
-@router.put("/{supplier_id}")
+@router.put("/{supplier_id}", response_model=SupplierResponse)
 def update_supplier(
     supplier_id: int,
     payload: PartnerUpdate,

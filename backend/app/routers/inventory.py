@@ -5,12 +5,18 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.errors import database_error_message
-from app.schemas import InventoryAdjustmentCreate
+from app.schemas import (
+    InventoryAdjustmentCreate,
+    InventoryAdjustmentResponse,
+    InventoryRecordResponse,
+    InventoryResponse,
+    LowStockResponse,
+)
 
 router = APIRouter(prefix="/inventory", tags=["inventory"])
 
 
-@router.get("")
+@router.get("", response_model=list[InventoryResponse])
 def list_inventory(db: Session = Depends(get_db)) -> list[dict]:
     rows = db.execute(
         text(
@@ -30,7 +36,7 @@ def list_inventory(db: Session = Depends(get_db)) -> list[dict]:
     return [dict(row) for row in rows]
 
 
-@router.get("/records")
+@router.get("/records", response_model=list[InventoryRecordResponse])
 def list_inventory_records(db: Session = Depends(get_db)) -> list[dict]:
     rows = db.execute(
         text(
@@ -47,7 +53,7 @@ def list_inventory_records(db: Session = Depends(get_db)) -> list[dict]:
     return [dict(row) for row in rows]
 
 
-@router.get("/low-stock")
+@router.get("/low-stock", response_model=list[LowStockResponse])
 def list_low_stock(threshold: int = 30, db: Session = Depends(get_db)) -> list[dict]:
     rows = db.execute(
         text(
@@ -63,7 +69,11 @@ def list_low_stock(threshold: int = 30, db: Session = Depends(get_db)) -> list[d
     return [dict(row) for row in rows]
 
 
-@router.post("/adjustments", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/adjustments",
+    response_model=InventoryAdjustmentResponse,
+    status_code=status.HTTP_201_CREATED,
+)
 def create_inventory_adjustment(
     payload: InventoryAdjustmentCreate,
     db: Session = Depends(get_db),

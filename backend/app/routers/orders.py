@@ -7,7 +7,15 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.errors import database_error_message
-from app.schemas import OrderStatusUpdate, PurchaseOrderCreate, SalesOrderCreate
+from app.schemas import (
+    OrderStatusUpdate,
+    PurchaseOrderCreate,
+    PurchaseOrderListResponse,
+    PurchaseOrderResponse,
+    SalesOrderCreate,
+    SalesOrderListResponse,
+    SalesOrderResponse,
+)
 
 router = APIRouter(tags=["orders"])
 
@@ -22,7 +30,7 @@ def get_product_price(db: Session, product_id: int) -> Decimal:
     return row["price"]
 
 
-@router.get("/purchase-orders")
+@router.get("/purchase-orders", response_model=list[PurchaseOrderListResponse])
 def list_purchase_orders(
     supplier_id: int | None = None,
     status_filter: str | None = Query(default=None, alias="status"),
@@ -54,7 +62,7 @@ def list_purchase_orders(
     return [dict(row) for row in rows]
 
 
-@router.get("/sales-orders")
+@router.get("/sales-orders", response_model=list[SalesOrderListResponse])
 def list_sales_orders(
     customer_id: int | None = None,
     status_filter: str | None = Query(default=None, alias="status"),
@@ -86,7 +94,7 @@ def list_sales_orders(
     return [dict(row) for row in rows]
 
 
-@router.get("/purchase-orders/{purchase_order_id}")
+@router.get("/purchase-orders/{purchase_order_id}", response_model=PurchaseOrderResponse)
 def get_purchase_order(purchase_order_id: int, db: Session = Depends(get_db)) -> dict:
     order = db.execute(
         text(
@@ -121,7 +129,7 @@ def get_purchase_order(purchase_order_id: int, db: Session = Depends(get_db)) ->
     return data
 
 
-@router.get("/sales-orders/{sales_order_id}")
+@router.get("/sales-orders/{sales_order_id}", response_model=SalesOrderResponse)
 def get_sales_order(sales_order_id: int, db: Session = Depends(get_db)) -> dict:
     order = db.execute(
         text(
@@ -156,7 +164,11 @@ def get_sales_order(sales_order_id: int, db: Session = Depends(get_db)) -> dict:
     return data
 
 
-@router.post("/purchase-orders", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/purchase-orders",
+    response_model=PurchaseOrderResponse,
+    status_code=status.HTTP_201_CREATED,
+)
 def create_purchase_order(
     payload: PurchaseOrderCreate,
     db: Session = Depends(get_db),
@@ -223,7 +235,7 @@ def create_purchase_order(
     return get_purchase_order(purchase_order_id, db)
 
 
-@router.patch("/purchase-orders/{purchase_order_id}/status")
+@router.patch("/purchase-orders/{purchase_order_id}/status", response_model=PurchaseOrderResponse)
 def update_purchase_order_status(
     purchase_order_id: int,
     payload: OrderStatusUpdate,
@@ -249,7 +261,7 @@ def update_purchase_order_status(
     return get_purchase_order(purchase_order_id, db)
 
 
-@router.patch("/purchase-orders/{purchase_order_id}/cancel")
+@router.patch("/purchase-orders/{purchase_order_id}/cancel", response_model=PurchaseOrderResponse)
 def cancel_purchase_order(purchase_order_id: int, db: Session = Depends(get_db)) -> dict:
     order = get_purchase_order(purchase_order_id, db)
     if order["status"] == "已取消":
@@ -295,7 +307,11 @@ def cancel_purchase_order(purchase_order_id: int, db: Session = Depends(get_db))
     return get_purchase_order(purchase_order_id, db)
 
 
-@router.post("/sales-orders", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/sales-orders",
+    response_model=SalesOrderResponse,
+    status_code=status.HTTP_201_CREATED,
+)
 def create_sales_order(
     payload: SalesOrderCreate,
     db: Session = Depends(get_db),
@@ -362,7 +378,7 @@ def create_sales_order(
     return get_sales_order(sales_order_id, db)
 
 
-@router.patch("/sales-orders/{sales_order_id}/status")
+@router.patch("/sales-orders/{sales_order_id}/status", response_model=SalesOrderResponse)
 def update_sales_order_status(
     sales_order_id: int,
     payload: OrderStatusUpdate,
@@ -388,7 +404,7 @@ def update_sales_order_status(
     return get_sales_order(sales_order_id, db)
 
 
-@router.patch("/sales-orders/{sales_order_id}/cancel")
+@router.patch("/sales-orders/{sales_order_id}/cancel", response_model=SalesOrderResponse)
 def cancel_sales_order(sales_order_id: int, db: Session = Depends(get_db)) -> dict:
     order = get_sales_order(sales_order_id, db)
     if order["status"] == "已取消":

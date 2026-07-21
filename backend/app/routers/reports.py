@@ -3,11 +3,12 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.schemas import MonthlySalesReportResponse, SalesSummaryReportResponse
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
 
-@router.get("/sales-summary")
+@router.get("/sales-summary", response_model=list[SalesSummaryReportResponse])
 def sales_summary(db: Session = Depends(get_db)) -> list[dict]:
     rows = db.execute(
         text(
@@ -25,7 +26,7 @@ def sales_summary(db: Session = Depends(get_db)) -> list[dict]:
     return [dict(row) for row in rows]
 
 
-@router.get("/monthly-sales")
+@router.get("/monthly-sales", response_model=list[MonthlySalesReportResponse])
 def monthly_sales(db: Session = Depends(get_db)) -> list[dict]:
     rows = db.execute(
         text(
