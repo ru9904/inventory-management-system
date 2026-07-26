@@ -268,6 +268,8 @@ def update_purchase_order_status(
     current = get_purchase_order(purchase_order_id, db)
     if current["status"] == "已取消":
         raise HTTPException(status_code=400, detail="已取消的採購單不可再變更狀態")
+    if current["status"] == "已完成" and payload.status == "待處理":
+        raise HTTPException(status_code=400, detail="已完成的採購單不可改回待處理")
     try:
         db.execute(
             text(
@@ -421,6 +423,8 @@ def update_sales_order_status(
     current = get_sales_order(sales_order_id, db)
     if current["status"] == "已取消":
         raise HTTPException(status_code=400, detail="已取消的銷售單不可再變更狀態")
+    if current["status"] == "已完成" and payload.status == "待處理":
+        raise HTTPException(status_code=400, detail="已完成的銷售單不可改回待處理")
     try:
         db.execute(
             text(
