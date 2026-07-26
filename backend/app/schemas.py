@@ -210,3 +210,32 @@ class MonthlySalesReportResponse(BaseModel):
     sales_month: str
     order_count: int
     total_amount: Decimal
+
+
+class MonthlyPurchaseReportResponse(BaseModel):
+    purchase_month: str
+    order_count: int
+    total_amount: Decimal
+
+
+class TopSalesProductReportResponse(BaseModel):
+    product_id: int
+    product_code: str
+    product_name: str
+    category: str
+    sales_quantity: int
+    sales_amount: Decimal
+
+
+class InventoryValueReportResponse(BaseModel):
+    product_count: int
+    total_quantity: int
+    total_value: Decimal
+
+
+class LowStockReportResponse(BaseModel):
+    product_id: int
+    product_code: str
+    product_name: str
+    category: str
+    quantity: int

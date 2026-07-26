@@ -40,7 +40,13 @@ def list_inventory(db: Session = Depends(get_db)) -> list[dict]:
 
 
 @router.get("/records", response_model=list[InventoryRecordResponse])
-def list_inventory_records(db: Session = Depends(get_db)) -> list[dict]:
+def list_inventory_records(
+    product_id: int | None = None,
+    change_type: str | None = None,
+    start_date: str | None = None,
+    end_date: str | None = None,
+    db: Session = Depends(get_db),
+) -> list[dict]:
     try:
         rows = db.execute(
             text(
@@ -50,9 +56,19 @@ def list_inventory_records(db: Session = Depends(get_db)) -> list[dict]:
                        ir.change_quantity
                 FROM inventory_record ir
                 INNER JOIN product p ON p.product_id = ir.product_id
+                WHERE (:product_id IS NULL OR ir.product_id = :product_id)
+                  AND (:change_type IS NULL OR ir.change_type = :change_type)
+                  AND (:start_date IS NULL OR ir.record_time >= :start_date)
+                  AND (:end_date IS NULL OR ir.record_time < DATE_ADD(:end_date, INTERVAL 1 DAY))
                 ORDER BY ir.record_time DESC, ir.inventory_record_id DESC
                 """
-            )
+            ),
+            {
+                "product_id": product_id,
+                "change_type": change_type,
+                "start_date": start_date,
+                "end_date": end_date,
+            },
         ).mappings()
     except SQLAlchemyError as exc:
         raise HTTPException(status_code=500, detail="系統錯誤，查詢庫存異動紀錄失敗，請稍後再試") from exc

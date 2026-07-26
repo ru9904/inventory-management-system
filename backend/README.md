@@ -43,7 +43,7 @@ Open:
 - `PUT /suppliers/{supplier_id}` - 修改供應商
 - `DELETE /suppliers/{supplier_id}` - 刪除供應商
 - `GET /inventory` - 查詢目前庫存
-- `GET /inventory/records` - 查詢庫存異動紀錄
+- `GET /inventory/records` - 查詢庫存異動紀錄，可用 `product_id`、`change_type`、`start_date`、`end_date` 篩選
 - `GET /inventory/low-stock` - 查詢低庫存商品
 - `POST /inventory/adjustments` - 新增庫存調整
 - `GET /purchase-orders` - 查詢採購單清單，可用 `supplier_id`、`status`、`start_date`、`end_date` 篩選
@@ -58,3 +58,7 @@ Open:
 - `PATCH /sales-orders/{sales_order_id}/cancel` - 取消銷售單並補回庫存
 - `GET /reports/sales-summary` - 查詢商品銷售統計
 - `GET /reports/monthly-sales` - 查詢每月銷售統計
+- `GET /reports/monthly-purchases` - 查詢每月採購統計
+- `GET /reports/top-sales-products` - 查詢熱銷商品排行，可用 `limit` 限制筆數
+- `GET /reports/inventory-value` - 查詢庫存總數量與庫存總價值
+- `GET /reports/low-stock` - 查詢低庫存報表，可用 `threshold` 調整門檻
