@@ -18,54 +18,63 @@ router = APIRouter(prefix="/inventory", tags=["inventory"])
 
 @router.get("", response_model=list[InventoryResponse])
 def list_inventory(db: Session = Depends(get_db)) -> list[dict]:
-    rows = db.execute(
-        text(
-            """
-            SELECT product_id, product_code, product_name, category, price,
-                   quantity,
-                   CASE
-                       WHEN quantity = 0 THEN '無庫存'
-                       WHEN quantity <= 20 THEN '低庫存'
-                       ELSE '庫存正常'
-                   END AS stock_status
-            FROM product
-            ORDER BY product_id
-            """
-        )
-    ).mappings()
+    try:
+        rows = db.execute(
+            text(
+                """
+                SELECT product_id, product_code, product_name, category, price,
+                       quantity,
+                       CASE
+                           WHEN quantity = 0 THEN '無庫存'
+                           WHEN quantity <= 20 THEN '低庫存'
+                           ELSE '庫存正常'
+                       END AS stock_status
+                FROM product
+                ORDER BY product_id
+                """
+            )
+        ).mappings()
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=500, detail="系統錯誤，查詢庫存失敗，請稍後再試") from exc
     return [dict(row) for row in rows]
 
 
 @router.get("/records", response_model=list[InventoryRecordResponse])
 def list_inventory_records(db: Session = Depends(get_db)) -> list[dict]:
-    rows = db.execute(
-        text(
-            """
-            SELECT ir.inventory_record_id, ir.product_id, p.product_code,
-                   p.product_name, ir.record_time, ir.change_type,
-                   ir.change_quantity
-            FROM inventory_record ir
-            INNER JOIN product p ON p.product_id = ir.product_id
-            ORDER BY ir.record_time DESC, ir.inventory_record_id DESC
-            """
-        )
-    ).mappings()
+    try:
+        rows = db.execute(
+            text(
+                """
+                SELECT ir.inventory_record_id, ir.product_id, p.product_code,
+                       p.product_name, ir.record_time, ir.change_type,
+                       ir.change_quantity
+                FROM inventory_record ir
+                INNER JOIN product p ON p.product_id = ir.product_id
+                ORDER BY ir.record_time DESC, ir.inventory_record_id DESC
+                """
+            )
+        ).mappings()
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=500, detail="系統錯誤，查詢庫存異動紀錄失敗，請稍後再試") from exc
     return [dict(row) for row in rows]
 
 
 @router.get("/low-stock", response_model=list[LowStockResponse])
 def list_low_stock(threshold: int = 30, db: Session = Depends(get_db)) -> list[dict]:
-    rows = db.execute(
-        text(
-            """
-            SELECT product_id, product_code, product_name, category, quantity
-            FROM product
-            WHERE quantity <= :threshold
-            ORDER BY quantity ASC, product_id ASC
-            """
-        ),
-        {"threshold": threshold},
-    ).mappings()
+    try:
+        rows = db.execute(
+            text(
+                """
+                SELECT product_id, product_code, product_name, category, quantity
+                FROM product
+                WHERE quantity <= :threshold
+                ORDER BY quantity ASC, product_id ASC
+                """
+            ),
+            {"threshold": threshold},
+        ).mappings()
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=500, detail="系統錯誤，查詢低庫存商品失敗，請稍後再試") from exc
     return [dict(row) for row in rows]
 
 

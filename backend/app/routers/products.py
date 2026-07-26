@@ -17,21 +17,24 @@ def list_products(
     db: Session = Depends(get_db),
 ) -> list[dict]:
     keyword_filter = f"%{keyword}%" if keyword else None
-    rows = db.execute(
-        text(
-            """
-            SELECT product_id, product_code, product_name, category, price,
-                   quantity, created_at, updated_at
-            FROM product
-            WHERE (:keyword IS NULL
-                   OR product_code LIKE :keyword
-                   OR product_name LIKE :keyword)
-              AND (:category IS NULL OR category = :category)
-            ORDER BY product_id
-            """
-        ),
-        {"keyword": keyword_filter, "category": category},
-    ).mappings()
+    try:
+        rows = db.execute(
+            text(
+                """
+                SELECT product_id, product_code, product_name, category, price,
+                       quantity, created_at, updated_at
+                FROM product
+                WHERE (:keyword IS NULL
+                       OR product_code LIKE :keyword
+                       OR product_name LIKE :keyword)
+                  AND (:category IS NULL OR category = :category)
+                ORDER BY product_id
+                """
+            ),
+            {"keyword": keyword_filter, "category": category},
+        ).mappings()
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=500, detail="系統錯誤，查詢商品清單失敗，請稍後再試") from exc
     return [dict(row) for row in rows]
 
 

@@ -247,17 +247,27 @@ def update_purchase_order_status(
     current = get_purchase_order(purchase_order_id, db)
     if current["status"] == "已取消":
         raise HTTPException(status_code=400, detail="已取消的採購單不可再變更狀態")
-    db.execute(
-        text(
-            """
-            UPDATE purchase_order
-            SET status = :status
-            WHERE purchase_order_id = :purchase_order_id
-            """
-        ),
-        {"purchase_order_id": purchase_order_id, "status": payload.status},
-    )
-    db.commit()
+    try:
+        db.execute(
+            text(
+                """
+                UPDATE purchase_order
+                SET status = :status
+                WHERE purchase_order_id = :purchase_order_id
+                """
+            ),
+            {"purchase_order_id": purchase_order_id, "status": payload.status},
+        )
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail=database_error_message(exc, "更新採購單狀態失敗，請確認狀態是否正確"),
+        ) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="系統錯誤，更新採購單狀態失敗，請稍後再試") from exc
     return get_purchase_order(purchase_order_id, db)
 
 
@@ -390,17 +400,27 @@ def update_sales_order_status(
     current = get_sales_order(sales_order_id, db)
     if current["status"] == "已取消":
         raise HTTPException(status_code=400, detail="已取消的銷售單不可再變更狀態")
-    db.execute(
-        text(
-            """
-            UPDATE sales_order
-            SET status = :status
-            WHERE sales_order_id = :sales_order_id
-            """
-        ),
-        {"sales_order_id": sales_order_id, "status": payload.status},
-    )
-    db.commit()
+    try:
+        db.execute(
+            text(
+                """
+                UPDATE sales_order
+                SET status = :status
+                WHERE sales_order_id = :sales_order_id
+                """
+            ),
+            {"sales_order_id": sales_order_id, "status": payload.status},
+        )
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail=database_error_message(exc, "更新銷售單狀態失敗，請確認狀態是否正確"),
+        ) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="系統錯誤，更新銷售單狀態失敗，請稍後再試") from exc
     return get_sales_order(sales_order_id, db)
 
 
