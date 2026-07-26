@@ -21,10 +21,13 @@ router = APIRouter(tags=["orders"])
 
 
 def get_product_price(db: Session, product_id: int) -> Decimal:
-    row = db.execute(
-        text("SELECT price FROM product WHERE product_id = :product_id"),
-        {"product_id": product_id},
-    ).mappings().first()
+    try:
+        row = db.execute(
+            text("SELECT price FROM product WHERE product_id = :product_id"),
+            {"product_id": product_id},
+        ).mappings().first()
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=500, detail="系統錯誤，查詢商品價格失敗，請稍後再試") from exc
     if row is None:
         raise HTTPException(status_code=404, detail=f"找不到商品 ID：{product_id}")
     return row["price"]
@@ -38,27 +41,30 @@ def list_purchase_orders(
     end_date: str | None = None,
     db: Session = Depends(get_db),
 ) -> list[dict]:
-    rows = db.execute(
-        text(
-            """
-            SELECT po.purchase_order_id, po.purchase_date, po.total_amount,
-                   po.status, po.payment_method, s.supplier_name
-            FROM purchase_order po
-            INNER JOIN supplier s ON s.supplier_id = po.supplier_id
-            WHERE (:supplier_id IS NULL OR po.supplier_id = :supplier_id)
-              AND (:status_filter IS NULL OR po.status = :status_filter)
-              AND (:start_date IS NULL OR po.purchase_date >= :start_date)
-              AND (:end_date IS NULL OR po.purchase_date < DATE_ADD(:end_date, INTERVAL 1 DAY))
-            ORDER BY po.purchase_order_id DESC
-            """
-        ),
-        {
-            "supplier_id": supplier_id,
-            "status_filter": status_filter,
-            "start_date": start_date,
-            "end_date": end_date,
-        },
-    ).mappings()
+    try:
+        rows = db.execute(
+            text(
+                """
+                SELECT po.purchase_order_id, po.purchase_date, po.total_amount,
+                       po.status, po.payment_method, s.supplier_name
+                FROM purchase_order po
+                INNER JOIN supplier s ON s.supplier_id = po.supplier_id
+                WHERE (:supplier_id IS NULL OR po.supplier_id = :supplier_id)
+                  AND (:status_filter IS NULL OR po.status = :status_filter)
+                  AND (:start_date IS NULL OR po.purchase_date >= :start_date)
+                  AND (:end_date IS NULL OR po.purchase_date < DATE_ADD(:end_date, INTERVAL 1 DAY))
+                ORDER BY po.purchase_order_id DESC
+                """
+            ),
+            {
+                "supplier_id": supplier_id,
+                "status_filter": status_filter,
+                "start_date": start_date,
+                "end_date": end_date,
+            },
+        ).mappings()
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=500, detail="系統錯誤，查詢採購單清單失敗，請稍後再試") from exc
     return [dict(row) for row in rows]
 
 
@@ -70,60 +76,69 @@ def list_sales_orders(
     end_date: str | None = None,
     db: Session = Depends(get_db),
 ) -> list[dict]:
-    rows = db.execute(
-        text(
-            """
-            SELECT so.sales_order_id, so.sales_date, so.total_amount,
-                   so.status, so.payment_method, c.customer_name
-            FROM sales_order so
-            INNER JOIN customer c ON c.customer_id = so.customer_id
-            WHERE (:customer_id IS NULL OR so.customer_id = :customer_id)
-              AND (:status_filter IS NULL OR so.status = :status_filter)
-              AND (:start_date IS NULL OR so.sales_date >= :start_date)
-              AND (:end_date IS NULL OR so.sales_date < DATE_ADD(:end_date, INTERVAL 1 DAY))
-            ORDER BY so.sales_order_id DESC
-            """
-        ),
-        {
-            "customer_id": customer_id,
-            "status_filter": status_filter,
-            "start_date": start_date,
-            "end_date": end_date,
-        },
-    ).mappings()
+    try:
+        rows = db.execute(
+            text(
+                """
+                SELECT so.sales_order_id, so.sales_date, so.total_amount,
+                       so.status, so.payment_method, c.customer_name
+                FROM sales_order so
+                INNER JOIN customer c ON c.customer_id = so.customer_id
+                WHERE (:customer_id IS NULL OR so.customer_id = :customer_id)
+                  AND (:status_filter IS NULL OR so.status = :status_filter)
+                  AND (:start_date IS NULL OR so.sales_date >= :start_date)
+                  AND (:end_date IS NULL OR so.sales_date < DATE_ADD(:end_date, INTERVAL 1 DAY))
+                ORDER BY so.sales_order_id DESC
+                """
+            ),
+            {
+                "customer_id": customer_id,
+                "status_filter": status_filter,
+                "start_date": start_date,
+                "end_date": end_date,
+            },
+        ).mappings()
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=500, detail="系統錯誤，查詢銷售單清單失敗，請稍後再試") from exc
     return [dict(row) for row in rows]
 
 
 @router.get("/purchase-orders/{purchase_order_id}", response_model=PurchaseOrderResponse)
 def get_purchase_order(purchase_order_id: int, db: Session = Depends(get_db)) -> dict:
-    order = db.execute(
-        text(
-            """
-            SELECT po.purchase_order_id, po.supplier_id, s.supplier_name,
-                   po.purchase_date, po.total_amount, po.status, po.payment_method
-            FROM purchase_order po
-            INNER JOIN supplier s ON s.supplier_id = po.supplier_id
-            WHERE po.purchase_order_id = :purchase_order_id
-            """
-        ),
-        {"purchase_order_id": purchase_order_id},
-    ).mappings().first()
+    try:
+        order = db.execute(
+            text(
+                """
+                SELECT po.purchase_order_id, po.supplier_id, s.supplier_name,
+                       po.purchase_date, po.total_amount, po.status, po.payment_method
+                FROM purchase_order po
+                INNER JOIN supplier s ON s.supplier_id = po.supplier_id
+                WHERE po.purchase_order_id = :purchase_order_id
+                """
+            ),
+            {"purchase_order_id": purchase_order_id},
+        ).mappings().first()
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=500, detail="系統錯誤，查詢採購單資料失敗，請稍後再試") from exc
     if order is None:
         raise HTTPException(status_code=404, detail="找不到指定採購單")
 
-    items = db.execute(
-        text(
-            """
-            SELECT poi.purchase_order_item_id, poi.product_id, p.product_code,
-                   p.product_name, poi.quantity, poi.purchase_price, poi.subtotal
-            FROM purchase_order_item poi
-            INNER JOIN product p ON p.product_id = poi.product_id
-            WHERE poi.purchase_order_id = :purchase_order_id
-            ORDER BY poi.purchase_order_item_id
-            """
-        ),
-        {"purchase_order_id": purchase_order_id},
-    ).mappings()
+    try:
+        items = db.execute(
+            text(
+                """
+                SELECT poi.purchase_order_item_id, poi.product_id, p.product_code,
+                       p.product_name, poi.quantity, poi.purchase_price, poi.subtotal
+                FROM purchase_order_item poi
+                INNER JOIN product p ON p.product_id = poi.product_id
+                WHERE poi.purchase_order_id = :purchase_order_id
+                ORDER BY poi.purchase_order_item_id
+                """
+            ),
+            {"purchase_order_id": purchase_order_id},
+        ).mappings()
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=500, detail="系統錯誤，查詢採購單明細失敗，請稍後再試") from exc
     data = dict(order)
     data["items"] = [dict(row) for row in items]
     return data
@@ -131,34 +146,40 @@ def get_purchase_order(purchase_order_id: int, db: Session = Depends(get_db)) ->
 
 @router.get("/sales-orders/{sales_order_id}", response_model=SalesOrderResponse)
 def get_sales_order(sales_order_id: int, db: Session = Depends(get_db)) -> dict:
-    order = db.execute(
-        text(
-            """
-            SELECT so.sales_order_id, so.customer_id, c.customer_name,
-                   so.sales_date, so.total_amount, so.status, so.payment_method
-            FROM sales_order so
-            INNER JOIN customer c ON c.customer_id = so.customer_id
-            WHERE so.sales_order_id = :sales_order_id
-            """
-        ),
-        {"sales_order_id": sales_order_id},
-    ).mappings().first()
+    try:
+        order = db.execute(
+            text(
+                """
+                SELECT so.sales_order_id, so.customer_id, c.customer_name,
+                       so.sales_date, so.total_amount, so.status, so.payment_method
+                FROM sales_order so
+                INNER JOIN customer c ON c.customer_id = so.customer_id
+                WHERE so.sales_order_id = :sales_order_id
+                """
+            ),
+            {"sales_order_id": sales_order_id},
+        ).mappings().first()
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=500, detail="系統錯誤，查詢銷售單資料失敗，請稍後再試") from exc
     if order is None:
         raise HTTPException(status_code=404, detail="找不到指定銷售單")
 
-    items = db.execute(
-        text(
-            """
-            SELECT soi.sales_order_item_id, soi.product_id, p.product_code,
-                   p.product_name, soi.quantity, soi.sales_price, soi.subtotal
-            FROM sales_order_item soi
-            INNER JOIN product p ON p.product_id = soi.product_id
-            WHERE soi.sales_order_id = :sales_order_id
-            ORDER BY soi.sales_order_item_id
-            """
-        ),
-        {"sales_order_id": sales_order_id},
-    ).mappings()
+    try:
+        items = db.execute(
+            text(
+                """
+                SELECT soi.sales_order_item_id, soi.product_id, p.product_code,
+                       p.product_name, soi.quantity, soi.sales_price, soi.subtotal
+                FROM sales_order_item soi
+                INNER JOIN product p ON p.product_id = soi.product_id
+                WHERE soi.sales_order_id = :sales_order_id
+                ORDER BY soi.sales_order_item_id
+                """
+            ),
+            {"sales_order_id": sales_order_id},
+        ).mappings()
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=500, detail="系統錯誤，查詢銷售單明細失敗，請稍後再試") from exc
     data = dict(order)
     data["items"] = [dict(row) for row in items]
     return data

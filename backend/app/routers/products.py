@@ -40,17 +40,20 @@ def list_products(
 
 @router.get("/{product_id}", response_model=ProductResponse)
 def get_product(product_id: int, db: Session = Depends(get_db)) -> dict:
-    row = db.execute(
-        text(
-            """
-            SELECT product_id, product_code, product_name, category, price,
-                   quantity, created_at, updated_at
-            FROM product
-            WHERE product_id = :product_id
-            """
-        ),
-        {"product_id": product_id},
-    ).mappings().first()
+    try:
+        row = db.execute(
+            text(
+                """
+                SELECT product_id, product_code, product_name, category, price,
+                       quantity, created_at, updated_at
+                FROM product
+                WHERE product_id = :product_id
+                """
+            ),
+            {"product_id": product_id},
+        ).mappings().first()
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=500, detail="系統錯誤，查詢商品資料失敗，請稍後再試") from exc
     if row is None:
         raise HTTPException(status_code=404, detail="找不到指定商品")
     return dict(row)

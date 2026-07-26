@@ -13,39 +13,45 @@ router = APIRouter(prefix="/customers", tags=["customers"])
 @router.get("", response_model=list[CustomerResponse])
 def list_customers(keyword: str | None = None, db: Session = Depends(get_db)) -> list[dict]:
     keyword_filter = f"%{keyword}%" if keyword else None
-    rows = db.execute(
-        text(
-            """
-            SELECT customer_id, customer_name, contact_person, phone, email,
-                   city, address, created_at, updated_at
-            FROM customer
-            WHERE (:keyword IS NULL
-                   OR customer_name LIKE :keyword
-                   OR contact_person LIKE :keyword
-                   OR phone LIKE :keyword
-                   OR email LIKE :keyword
-                   OR city LIKE :keyword)
-            ORDER BY customer_id
-            """
-        ),
-        {"keyword": keyword_filter},
-    ).mappings()
+    try:
+        rows = db.execute(
+            text(
+                """
+                SELECT customer_id, customer_name, contact_person, phone, email,
+                       city, address, created_at, updated_at
+                FROM customer
+                WHERE (:keyword IS NULL
+                       OR customer_name LIKE :keyword
+                       OR contact_person LIKE :keyword
+                       OR phone LIKE :keyword
+                       OR email LIKE :keyword
+                       OR city LIKE :keyword)
+                ORDER BY customer_id
+                """
+            ),
+            {"keyword": keyword_filter},
+        ).mappings()
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=500, detail="系統錯誤，查詢客戶清單失敗，請稍後再試") from exc
     return [dict(row) for row in rows]
 
 
 @router.get("/{customer_id}", response_model=CustomerResponse)
 def get_customer(customer_id: int, db: Session = Depends(get_db)) -> dict:
-    row = db.execute(
-        text(
-            """
-            SELECT customer_id, customer_name, contact_person, phone, email,
-                   city, address, created_at, updated_at
-            FROM customer
-            WHERE customer_id = :customer_id
-            """
-        ),
-        {"customer_id": customer_id},
-    ).mappings().first()
+    try:
+        row = db.execute(
+            text(
+                """
+                SELECT customer_id, customer_name, contact_person, phone, email,
+                       city, address, created_at, updated_at
+                FROM customer
+                WHERE customer_id = :customer_id
+                """
+            ),
+            {"customer_id": customer_id},
+        ).mappings().first()
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=500, detail="系統錯誤，查詢客戶資料失敗，請稍後再試") from exc
     if row is None:
         raise HTTPException(status_code=404, detail="找不到指定客戶")
     return dict(row)

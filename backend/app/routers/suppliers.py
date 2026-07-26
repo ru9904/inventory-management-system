@@ -13,39 +13,45 @@ router = APIRouter(prefix="/suppliers", tags=["suppliers"])
 @router.get("", response_model=list[SupplierResponse])
 def list_suppliers(keyword: str | None = None, db: Session = Depends(get_db)) -> list[dict]:
     keyword_filter = f"%{keyword}%" if keyword else None
-    rows = db.execute(
-        text(
-            """
-            SELECT supplier_id, supplier_name, contact_person, phone, email,
-                   city, address, created_at, updated_at
-            FROM supplier
-            WHERE (:keyword IS NULL
-                   OR supplier_name LIKE :keyword
-                   OR contact_person LIKE :keyword
-                   OR phone LIKE :keyword
-                   OR email LIKE :keyword
-                   OR city LIKE :keyword)
-            ORDER BY supplier_id
-            """
-        ),
-        {"keyword": keyword_filter},
-    ).mappings()
+    try:
+        rows = db.execute(
+            text(
+                """
+                SELECT supplier_id, supplier_name, contact_person, phone, email,
+                       city, address, created_at, updated_at
+                FROM supplier
+                WHERE (:keyword IS NULL
+                       OR supplier_name LIKE :keyword
+                       OR contact_person LIKE :keyword
+                       OR phone LIKE :keyword
+                       OR email LIKE :keyword
+                       OR city LIKE :keyword)
+                ORDER BY supplier_id
+                """
+            ),
+            {"keyword": keyword_filter},
+        ).mappings()
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=500, detail="系統錯誤，查詢供應商清單失敗，請稍後再試") from exc
     return [dict(row) for row in rows]
 
 
 @router.get("/{supplier_id}", response_model=SupplierResponse)
 def get_supplier(supplier_id: int, db: Session = Depends(get_db)) -> dict:
-    row = db.execute(
-        text(
-            """
-            SELECT supplier_id, supplier_name, contact_person, phone, email,
-                   city, address, created_at, updated_at
-            FROM supplier
-            WHERE supplier_id = :supplier_id
-            """
-        ),
-        {"supplier_id": supplier_id},
-    ).mappings().first()
+    try:
+        row = db.execute(
+            text(
+                """
+                SELECT supplier_id, supplier_name, contact_person, phone, email,
+                       city, address, created_at, updated_at
+                FROM supplier
+                WHERE supplier_id = :supplier_id
+                """
+            ),
+            {"supplier_id": supplier_id},
+        ).mappings().first()
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=500, detail="系統錯誤，查詢供應商資料失敗，請稍後再試") from exc
     if row is None:
         raise HTTPException(status_code=404, detail="找不到指定供應商")
     return dict(row)
