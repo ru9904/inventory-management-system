@@ -5,7 +5,9 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.errors import database_error_message
+from app.responses import success_response
 from app.schemas import (
+    ApiResponse,
     InventoryAdjustmentCreate,
     InventoryAdjustmentResponse,
     InventoryRecordResponse,
@@ -16,8 +18,8 @@ from app.schemas import (
 router = APIRouter(prefix="/inventory", tags=["inventory"])
 
 
-@router.get("", response_model=list[InventoryResponse])
-def list_inventory(db: Session = Depends(get_db)) -> list[dict]:
+@router.get("", response_model=ApiResponse[list[InventoryResponse]])
+def list_inventory(db: Session = Depends(get_db)) -> dict:
     try:
         rows = db.execute(
             text(
@@ -36,17 +38,17 @@ def list_inventory(db: Session = Depends(get_db)) -> list[dict]:
         ).mappings()
     except SQLAlchemyError as exc:
         raise HTTPException(status_code=500, detail="系統錯誤，查詢庫存失敗，請稍後再試") from exc
-    return [dict(row) for row in rows]
+    return success_response("查詢庫存成功", [dict(row) for row in rows])
 
 
-@router.get("/records", response_model=list[InventoryRecordResponse])
+@router.get("/records", response_model=ApiResponse[list[InventoryRecordResponse]])
 def list_inventory_records(
     product_id: int | None = None,
     change_type: str | None = None,
     start_date: str | None = None,
     end_date: str | None = None,
     db: Session = Depends(get_db),
-) -> list[dict]:
+) -> dict:
     try:
         rows = db.execute(
             text(
@@ -72,11 +74,11 @@ def list_inventory_records(
         ).mappings()
     except SQLAlchemyError as exc:
         raise HTTPException(status_code=500, detail="系統錯誤，查詢庫存異動紀錄失敗，請稍後再試") from exc
-    return [dict(row) for row in rows]
+    return success_response("查詢庫存異動紀錄成功", [dict(row) for row in rows])
 
 
-@router.get("/low-stock", response_model=list[LowStockResponse])
-def list_low_stock(threshold: int = 30, db: Session = Depends(get_db)) -> list[dict]:
+@router.get("/low-stock", response_model=ApiResponse[list[LowStockResponse]])
+def list_low_stock(threshold: int = 30, db: Session = Depends(get_db)) -> dict:
     try:
         rows = db.execute(
             text(
@@ -91,12 +93,12 @@ def list_low_stock(threshold: int = 30, db: Session = Depends(get_db)) -> list[d
         ).mappings()
     except SQLAlchemyError as exc:
         raise HTTPException(status_code=500, detail="系統錯誤，查詢低庫存商品失敗，請稍後再試") from exc
-    return [dict(row) for row in rows]
+    return success_response("查詢低庫存商品成功", [dict(row) for row in rows])
 
 
 @router.post(
     "/adjustments",
-    response_model=InventoryAdjustmentResponse,
+    response_model=ApiResponse[InventoryAdjustmentResponse],
     status_code=status.HTTP_201_CREATED,
 )
 def create_inventory_adjustment(
@@ -116,25 +118,25 @@ def create_inventory_adjustment(
             payload.model_dump(),
         )
         db.commit()
+        row = db.execute(
+            text(
+                """
+                SELECT inventory_record_id, product_id, record_time,
+                       change_type, change_quantity
+                FROM inventory_record
+                WHERE inventory_record_id = :inventory_record_id
+                """
+            ),
+            {"inventory_record_id": result.lastrowid},
+        ).mappings().first()
     except IntegrityError as exc:
         db.rollback()
         raise HTTPException(
             status_code=400,
-            detail=database_error_message(exc, "庫存調整失敗，請確認商品是否存在與異動數量是否正確"),
+            detail=database_error_message(exc, "庫存調整失敗，請確認商品是否存在、異動數量是否正確"),
         ) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=500, detail="系統錯誤，庫存調整失敗，請稍後再試") from exc
 
-    row = db.execute(
-        text(
-            """
-            SELECT inventory_record_id, product_id, record_time,
-                   change_type, change_quantity
-            FROM inventory_record
-            WHERE inventory_record_id = :inventory_record_id
-            """
-        ),
-        {"inventory_record_id": result.lastrowid},
-    ).mappings().first()
-    return dict(row)
+    return success_response("庫存調整成功", dict(row))

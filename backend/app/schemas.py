@@ -1,8 +1,17 @@
-from decimal import Decimal
 from datetime import datetime
-from typing import Literal
+from decimal import Decimal
+from typing import Generic, Literal, TypeVar
 
 from pydantic import BaseModel, EmailStr, Field
+
+
+T = TypeVar("T")
+
+
+class ApiResponse(BaseModel, Generic[T]):
+    success: bool
+    message: str
+    data: T | None = None
 
 
 class ProductCreate(BaseModel):

@@ -7,7 +7,9 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.errors import database_error_message
+from app.responses import success_response
 from app.schemas import (
+    ApiResponse,
     OrderStatusUpdate,
     PurchaseOrderCreate,
     PurchaseOrderListResponse,
@@ -33,14 +35,14 @@ def get_product_price(db: Session, product_id: int) -> Decimal:
     return row["price"]
 
 
-@router.get("/purchase-orders", response_model=list[PurchaseOrderListResponse])
+@router.get("/purchase-orders", response_model=ApiResponse[list[PurchaseOrderListResponse]])
 def list_purchase_orders(
     supplier_id: int | None = None,
     status_filter: str | None = Query(default=None, alias="status"),
     start_date: str | None = None,
     end_date: str | None = None,
     db: Session = Depends(get_db),
-) -> list[dict]:
+) -> dict:
     try:
         rows = db.execute(
             text(
@@ -65,17 +67,17 @@ def list_purchase_orders(
         ).mappings()
     except SQLAlchemyError as exc:
         raise HTTPException(status_code=500, detail="系統錯誤，查詢採購單清單失敗，請稍後再試") from exc
-    return [dict(row) for row in rows]
+    return success_response("查詢採購單清單成功", [dict(row) for row in rows])
 
 
-@router.get("/sales-orders", response_model=list[SalesOrderListResponse])
+@router.get("/sales-orders", response_model=ApiResponse[list[SalesOrderListResponse]])
 def list_sales_orders(
     customer_id: int | None = None,
     status_filter: str | None = Query(default=None, alias="status"),
     start_date: str | None = None,
     end_date: str | None = None,
     db: Session = Depends(get_db),
-) -> list[dict]:
+) -> dict:
     try:
         rows = db.execute(
             text(
@@ -100,11 +102,10 @@ def list_sales_orders(
         ).mappings()
     except SQLAlchemyError as exc:
         raise HTTPException(status_code=500, detail="系統錯誤，查詢銷售單清單失敗，請稍後再試") from exc
-    return [dict(row) for row in rows]
+    return success_response("查詢銷售單清單成功", [dict(row) for row in rows])
 
 
-@router.get("/purchase-orders/{purchase_order_id}", response_model=PurchaseOrderResponse)
-def get_purchase_order(purchase_order_id: int, db: Session = Depends(get_db)) -> dict:
+def _get_purchase_order(purchase_order_id: int, db: Session) -> dict:
     try:
         order = db.execute(
             text(
@@ -144,8 +145,12 @@ def get_purchase_order(purchase_order_id: int, db: Session = Depends(get_db)) ->
     return data
 
 
-@router.get("/sales-orders/{sales_order_id}", response_model=SalesOrderResponse)
-def get_sales_order(sales_order_id: int, db: Session = Depends(get_db)) -> dict:
+@router.get("/purchase-orders/{purchase_order_id}", response_model=ApiResponse[PurchaseOrderResponse])
+def get_purchase_order(purchase_order_id: int, db: Session = Depends(get_db)) -> dict:
+    return success_response("查詢採購單資料成功", _get_purchase_order(purchase_order_id, db))
+
+
+def _get_sales_order(sales_order_id: int, db: Session) -> dict:
     try:
         order = db.execute(
             text(
@@ -185,9 +190,14 @@ def get_sales_order(sales_order_id: int, db: Session = Depends(get_db)) -> dict:
     return data
 
 
+@router.get("/sales-orders/{sales_order_id}", response_model=ApiResponse[SalesOrderResponse])
+def get_sales_order(sales_order_id: int, db: Session = Depends(get_db)) -> dict:
+    return success_response("查詢銷售單資料成功", _get_sales_order(sales_order_id, db))
+
+
 @router.post(
     "/purchase-orders",
-    response_model=PurchaseOrderResponse,
+    response_model=ApiResponse[PurchaseOrderResponse],
     status_code=status.HTTP_201_CREATED,
 )
 def create_purchase_order(
@@ -247,16 +257,19 @@ def create_purchase_order(
         db.rollback()
         raise HTTPException(
             status_code=400,
-            detail=database_error_message(exc, "建立採購單失敗，請確認供應商、商品與數量是否正確"),
+            detail=database_error_message(exc, "建立採購單失敗，請確認供應商、商品、數量或價格是否正確"),
         ) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=500, detail="系統錯誤，建立採購單失敗，請稍後再試") from exc
 
-    return get_purchase_order(purchase_order_id, db)
+    return success_response("建立採購單成功", _get_purchase_order(purchase_order_id, db))
 
 
-@router.patch("/purchase-orders/{purchase_order_id}/status", response_model=PurchaseOrderResponse)
+@router.patch(
+    "/purchase-orders/{purchase_order_id}/status",
+    response_model=ApiResponse[PurchaseOrderResponse],
+)
 def update_purchase_order_status(
     purchase_order_id: int,
     payload: OrderStatusUpdate,
@@ -265,7 +278,7 @@ def update_purchase_order_status(
     if payload.status == "已取消":
         return cancel_purchase_order(purchase_order_id, db)
 
-    current = get_purchase_order(purchase_order_id, db)
+    current = _get_purchase_order(purchase_order_id, db)
     if current["status"] == "已取消":
         raise HTTPException(status_code=400, detail="已取消的採購單不可再變更狀態")
     if current["status"] == "已完成" and payload.status == "待處理":
@@ -291,12 +304,15 @@ def update_purchase_order_status(
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=500, detail="系統錯誤，更新採購單狀態失敗，請稍後再試") from exc
-    return get_purchase_order(purchase_order_id, db)
+    return success_response("更新採購單狀態成功", _get_purchase_order(purchase_order_id, db))
 
 
-@router.patch("/purchase-orders/{purchase_order_id}/cancel", response_model=PurchaseOrderResponse)
+@router.patch(
+    "/purchase-orders/{purchase_order_id}/cancel",
+    response_model=ApiResponse[PurchaseOrderResponse],
+)
 def cancel_purchase_order(purchase_order_id: int, db: Session = Depends(get_db)) -> dict:
-    order = get_purchase_order(purchase_order_id, db)
+    order = _get_purchase_order(purchase_order_id, db)
     if order["status"] == "已取消":
         raise HTTPException(status_code=400, detail="此採購單已取消")
 
@@ -331,18 +347,18 @@ def cancel_purchase_order(purchase_order_id: int, db: Session = Depends(get_db))
         db.rollback()
         raise HTTPException(
             status_code=400,
-            detail=database_error_message(exc, "取消採購單失敗，請確認庫存是否足夠扣回"),
+            detail=database_error_message(exc, "取消採購單失敗，請確認庫存是否足夠回沖"),
         ) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=500, detail="系統錯誤，取消採購單失敗，請稍後再試") from exc
 
-    return get_purchase_order(purchase_order_id, db)
+    return success_response("取消採購單成功", _get_purchase_order(purchase_order_id, db))
 
 
 @router.post(
     "/sales-orders",
-    response_model=SalesOrderResponse,
+    response_model=ApiResponse[SalesOrderResponse],
     status_code=status.HTTP_201_CREATED,
 )
 def create_sales_order(
@@ -402,16 +418,19 @@ def create_sales_order(
         db.rollback()
         raise HTTPException(
             status_code=400,
-            detail=database_error_message(exc, "建立銷售單失敗，請確認客戶、商品、數量與庫存是否正確"),
+            detail=database_error_message(exc, "建立銷售單失敗，請確認客戶、商品、數量或庫存是否正確"),
         ) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=500, detail="系統錯誤，建立銷售單失敗，請稍後再試") from exc
 
-    return get_sales_order(sales_order_id, db)
+    return success_response("建立銷售單成功", _get_sales_order(sales_order_id, db))
 
 
-@router.patch("/sales-orders/{sales_order_id}/status", response_model=SalesOrderResponse)
+@router.patch(
+    "/sales-orders/{sales_order_id}/status",
+    response_model=ApiResponse[SalesOrderResponse],
+)
 def update_sales_order_status(
     sales_order_id: int,
     payload: OrderStatusUpdate,
@@ -420,7 +439,7 @@ def update_sales_order_status(
     if payload.status == "已取消":
         return cancel_sales_order(sales_order_id, db)
 
-    current = get_sales_order(sales_order_id, db)
+    current = _get_sales_order(sales_order_id, db)
     if current["status"] == "已取消":
         raise HTTPException(status_code=400, detail="已取消的銷售單不可再變更狀態")
     if current["status"] == "已完成" and payload.status == "待處理":
@@ -446,12 +465,15 @@ def update_sales_order_status(
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=500, detail="系統錯誤，更新銷售單狀態失敗，請稍後再試") from exc
-    return get_sales_order(sales_order_id, db)
+    return success_response("更新銷售單狀態成功", _get_sales_order(sales_order_id, db))
 
 
-@router.patch("/sales-orders/{sales_order_id}/cancel", response_model=SalesOrderResponse)
+@router.patch(
+    "/sales-orders/{sales_order_id}/cancel",
+    response_model=ApiResponse[SalesOrderResponse],
+)
 def cancel_sales_order(sales_order_id: int, db: Session = Depends(get_db)) -> dict:
-    order = get_sales_order(sales_order_id, db)
+    order = _get_sales_order(sales_order_id, db)
     if order["status"] == "已取消":
         raise HTTPException(status_code=400, detail="此銷售單已取消")
 
@@ -492,4 +514,4 @@ def cancel_sales_order(sales_order_id: int, db: Session = Depends(get_db)) -> di
         db.rollback()
         raise HTTPException(status_code=500, detail="系統錯誤，取消銷售單失敗，請稍後再試") from exc
 
-    return get_sales_order(sales_order_id, db)
+    return success_response("取消銷售單成功", _get_sales_order(sales_order_id, db))

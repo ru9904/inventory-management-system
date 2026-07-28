@@ -5,13 +5,14 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.errors import database_error_message
-from app.schemas import CustomerResponse, PartnerCreate, PartnerUpdate
+from app.responses import success_response
+from app.schemas import ApiResponse, CustomerResponse, PartnerCreate, PartnerUpdate
 
 router = APIRouter(prefix="/customers", tags=["customers"])
 
 
-@router.get("", response_model=list[CustomerResponse])
-def list_customers(keyword: str | None = None, db: Session = Depends(get_db)) -> list[dict]:
+@router.get("", response_model=ApiResponse[list[CustomerResponse]])
+def list_customers(keyword: str | None = None, db: Session = Depends(get_db)) -> dict:
     keyword_filter = f"%{keyword}%" if keyword else None
     try:
         rows = db.execute(
@@ -33,11 +34,10 @@ def list_customers(keyword: str | None = None, db: Session = Depends(get_db)) ->
         ).mappings()
     except SQLAlchemyError as exc:
         raise HTTPException(status_code=500, detail="系統錯誤，查詢客戶清單失敗，請稍後再試") from exc
-    return [dict(row) for row in rows]
+    return success_response("查詢客戶清單成功", [dict(row) for row in rows])
 
 
-@router.get("/{customer_id}", response_model=CustomerResponse)
-def get_customer(customer_id: int, db: Session = Depends(get_db)) -> dict:
+def _get_customer(customer_id: int, db: Session) -> dict:
     try:
         row = db.execute(
             text(
@@ -57,7 +57,16 @@ def get_customer(customer_id: int, db: Session = Depends(get_db)) -> dict:
     return dict(row)
 
 
-@router.post("", response_model=CustomerResponse, status_code=status.HTTP_201_CREATED)
+@router.get("/{customer_id}", response_model=ApiResponse[CustomerResponse])
+def get_customer(customer_id: int, db: Session = Depends(get_db)) -> dict:
+    return success_response("查詢客戶資料成功", _get_customer(customer_id, db))
+
+
+@router.post(
+    "",
+    response_model=ApiResponse[CustomerResponse],
+    status_code=status.HTTP_201_CREATED,
+)
 def create_customer(payload: PartnerCreate, db: Session = Depends(get_db)) -> dict:
     try:
         result = db.execute(
@@ -82,30 +91,19 @@ def create_customer(payload: PartnerCreate, db: Session = Depends(get_db)) -> di
         db.rollback()
         raise HTTPException(status_code=500, detail="系統錯誤，新增客戶失敗，請稍後再試") from exc
 
-    row = db.execute(
-        text(
-            """
-            SELECT customer_id, customer_name, contact_person, phone, email,
-                   city, address, created_at, updated_at
-            FROM customer
-            WHERE customer_id = :customer_id
-            """
-        ),
-        {"customer_id": result.lastrowid},
-    ).mappings().first()
-    return dict(row)
+    return success_response("新增客戶成功", _get_customer(result.lastrowid, db))
 
 
-@router.put("/{customer_id}", response_model=CustomerResponse)
+@router.put("/{customer_id}", response_model=ApiResponse[CustomerResponse])
 def update_customer(
     customer_id: int,
     payload: PartnerUpdate,
     db: Session = Depends(get_db),
 ) -> dict:
-    current = get_customer(customer_id, db)
+    current = _get_customer(customer_id, db)
     data = payload.model_dump(exclude_unset=True)
     if not data:
-        return current
+        return success_response("客戶資料未變更", current)
 
     next_values = {
         "customer_id": customer_id,
@@ -143,12 +141,12 @@ def update_customer(
         db.rollback()
         raise HTTPException(status_code=500, detail="系統錯誤，修改客戶失敗，請稍後再試") from exc
 
-    return get_customer(customer_id, db)
+    return success_response("修改客戶成功", _get_customer(customer_id, db))
 
 
-@router.delete("/{customer_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_customer(customer_id: int, db: Session = Depends(get_db)) -> None:
-    get_customer(customer_id, db)
+@router.delete("/{customer_id}", response_model=ApiResponse[None])
+def delete_customer(customer_id: int, db: Session = Depends(get_db)) -> dict:
+    _get_customer(customer_id, db)
     try:
         db.execute(
             text("DELETE FROM customer WHERE customer_id = :customer_id"),
@@ -164,3 +162,4 @@ def delete_customer(customer_id: int, db: Session = Depends(get_db)) -> None:
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=500, detail="系統錯誤，刪除客戶失敗，請稍後再試") from exc
+    return success_response("刪除客戶成功")

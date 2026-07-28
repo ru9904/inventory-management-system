@@ -1,4 +1,4 @@
-from fastapi import Request
+from fastapi import HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
@@ -28,6 +28,22 @@ async def validation_exception_handler(
     return JSONResponse(
         status_code=422,
         content={
-            "detail": "輸入資料格式不正確，請確認必填欄位、數量、金額與 Email 格式是否正確"
+            "success": False,
+            "message": "輸入資料格式不正確，請確認必填欄位、數量、金額與 Email 格式是否正確",
+            "data": None,
+        },
+    )
+
+
+async def http_exception_handler(
+    request: Request,
+    exc: HTTPException,
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "success": False,
+            "message": str(exc.detail),
+            "data": None,
         },
     )

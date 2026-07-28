@@ -5,17 +5,18 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.errors import database_error_message
-from app.schemas import ProductCreate, ProductResponse, ProductUpdate
+from app.responses import success_response
+from app.schemas import ApiResponse, ProductCreate, ProductResponse, ProductUpdate
 
 router = APIRouter(prefix="/products", tags=["products"])
 
 
-@router.get("", response_model=list[ProductResponse])
+@router.get("", response_model=ApiResponse[list[ProductResponse]])
 def list_products(
     keyword: str | None = None,
     category: str | None = None,
     db: Session = Depends(get_db),
-) -> list[dict]:
+) -> dict:
     keyword_filter = f"%{keyword}%" if keyword else None
     try:
         rows = db.execute(
@@ -35,11 +36,10 @@ def list_products(
         ).mappings()
     except SQLAlchemyError as exc:
         raise HTTPException(status_code=500, detail="系統錯誤，查詢商品清單失敗，請稍後再試") from exc
-    return [dict(row) for row in rows]
+    return success_response("查詢商品清單成功", [dict(row) for row in rows])
 
 
-@router.get("/{product_id}", response_model=ProductResponse)
-def get_product(product_id: int, db: Session = Depends(get_db)) -> dict:
+def _get_product(product_id: int, db: Session) -> dict:
     try:
         row = db.execute(
             text(
@@ -59,7 +59,16 @@ def get_product(product_id: int, db: Session = Depends(get_db)) -> dict:
     return dict(row)
 
 
-@router.post("", response_model=ProductResponse, status_code=status.HTTP_201_CREATED)
+@router.get("/{product_id}", response_model=ApiResponse[ProductResponse])
+def get_product(product_id: int, db: Session = Depends(get_db)) -> dict:
+    return success_response("查詢商品資料成功", _get_product(product_id, db))
+
+
+@router.post(
+    "",
+    response_model=ApiResponse[ProductResponse],
+    status_code=status.HTTP_201_CREATED,
+)
 def create_product(payload: ProductCreate, db: Session = Depends(get_db)) -> dict:
     try:
         result = db.execute(
@@ -76,25 +85,25 @@ def create_product(payload: ProductCreate, db: Session = Depends(get_db)) -> dic
         db.rollback()
         raise HTTPException(
             status_code=400,
-            detail=database_error_message(exc, "商品編號已存在，請使用其他商品編號"),
+            detail=database_error_message(exc, "新增商品失敗，請確認資料是否正確"),
         ) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=500, detail="系統錯誤，新增商品失敗，請稍後再試") from exc
 
-    return get_product(result.lastrowid, db)
+    return success_response("新增商品成功", _get_product(result.lastrowid, db))
 
 
-@router.put("/{product_id}", response_model=ProductResponse)
+@router.put("/{product_id}", response_model=ApiResponse[ProductResponse])
 def update_product(
     product_id: int,
     payload: ProductUpdate,
     db: Session = Depends(get_db),
 ) -> dict:
-    current = get_product(product_id, db)
+    current = _get_product(product_id, db)
     data = payload.model_dump(exclude_unset=True)
     if not data:
-        return current
+        return success_response("商品資料未變更", current)
 
     next_values = {
         "product_id": product_id,
@@ -126,12 +135,12 @@ def update_product(
         db.rollback()
         raise HTTPException(status_code=500, detail="系統錯誤，修改商品失敗，請稍後再試") from exc
 
-    return get_product(product_id, db)
+    return success_response("修改商品成功", _get_product(product_id, db))
 
 
-@router.delete("/{product_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_product(product_id: int, db: Session = Depends(get_db)) -> None:
-    get_product(product_id, db)
+@router.delete("/{product_id}", response_model=ApiResponse[None])
+def delete_product(product_id: int, db: Session = Depends(get_db)) -> dict:
+    _get_product(product_id, db)
     try:
         db.execute(
             text("DELETE FROM product WHERE product_id = :product_id"),
@@ -142,8 +151,9 @@ def delete_product(product_id: int, db: Session = Depends(get_db)) -> None:
         db.rollback()
         raise HTTPException(
             status_code=400,
-            detail=database_error_message(exc, "此商品已有訂單或庫存紀錄，無法刪除"),
+            detail=database_error_message(exc, "此商品已有庫存或訂單紀錄，無法刪除"),
         ) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=500, detail="系統錯誤，刪除商品失敗，請稍後再試") from exc
+    return success_response("刪除商品成功")

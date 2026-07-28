@@ -5,13 +5,14 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.errors import database_error_message
-from app.schemas import PartnerCreate, PartnerUpdate, SupplierResponse
+from app.responses import success_response
+from app.schemas import ApiResponse, PartnerCreate, PartnerUpdate, SupplierResponse
 
 router = APIRouter(prefix="/suppliers", tags=["suppliers"])
 
 
-@router.get("", response_model=list[SupplierResponse])
-def list_suppliers(keyword: str | None = None, db: Session = Depends(get_db)) -> list[dict]:
+@router.get("", response_model=ApiResponse[list[SupplierResponse]])
+def list_suppliers(keyword: str | None = None, db: Session = Depends(get_db)) -> dict:
     keyword_filter = f"%{keyword}%" if keyword else None
     try:
         rows = db.execute(
@@ -33,11 +34,10 @@ def list_suppliers(keyword: str | None = None, db: Session = Depends(get_db)) ->
         ).mappings()
     except SQLAlchemyError as exc:
         raise HTTPException(status_code=500, detail="系統錯誤，查詢供應商清單失敗，請稍後再試") from exc
-    return [dict(row) for row in rows]
+    return success_response("查詢供應商清單成功", [dict(row) for row in rows])
 
 
-@router.get("/{supplier_id}", response_model=SupplierResponse)
-def get_supplier(supplier_id: int, db: Session = Depends(get_db)) -> dict:
+def _get_supplier(supplier_id: int, db: Session) -> dict:
     try:
         row = db.execute(
             text(
@@ -57,7 +57,16 @@ def get_supplier(supplier_id: int, db: Session = Depends(get_db)) -> dict:
     return dict(row)
 
 
-@router.post("", response_model=SupplierResponse, status_code=status.HTTP_201_CREATED)
+@router.get("/{supplier_id}", response_model=ApiResponse[SupplierResponse])
+def get_supplier(supplier_id: int, db: Session = Depends(get_db)) -> dict:
+    return success_response("查詢供應商資料成功", _get_supplier(supplier_id, db))
+
+
+@router.post(
+    "",
+    response_model=ApiResponse[SupplierResponse],
+    status_code=status.HTTP_201_CREATED,
+)
 def create_supplier(payload: PartnerCreate, db: Session = Depends(get_db)) -> dict:
     try:
         result = db.execute(
@@ -82,30 +91,19 @@ def create_supplier(payload: PartnerCreate, db: Session = Depends(get_db)) -> di
         db.rollback()
         raise HTTPException(status_code=500, detail="系統錯誤，新增供應商失敗，請稍後再試") from exc
 
-    row = db.execute(
-        text(
-            """
-            SELECT supplier_id, supplier_name, contact_person, phone, email,
-                   city, address, created_at, updated_at
-            FROM supplier
-            WHERE supplier_id = :supplier_id
-            """
-        ),
-        {"supplier_id": result.lastrowid},
-    ).mappings().first()
-    return dict(row)
+    return success_response("新增供應商成功", _get_supplier(result.lastrowid, db))
 
 
-@router.put("/{supplier_id}", response_model=SupplierResponse)
+@router.put("/{supplier_id}", response_model=ApiResponse[SupplierResponse])
 def update_supplier(
     supplier_id: int,
     payload: PartnerUpdate,
     db: Session = Depends(get_db),
 ) -> dict:
-    current = get_supplier(supplier_id, db)
+    current = _get_supplier(supplier_id, db)
     data = payload.model_dump(exclude_unset=True)
     if not data:
-        return current
+        return success_response("供應商資料未變更", current)
 
     next_values = {
         "supplier_id": supplier_id,
@@ -143,12 +141,12 @@ def update_supplier(
         db.rollback()
         raise HTTPException(status_code=500, detail="系統錯誤，修改供應商失敗，請稍後再試") from exc
 
-    return get_supplier(supplier_id, db)
+    return success_response("修改供應商成功", _get_supplier(supplier_id, db))
 
 
-@router.delete("/{supplier_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_supplier(supplier_id: int, db: Session = Depends(get_db)) -> None:
-    get_supplier(supplier_id, db)
+@router.delete("/{supplier_id}", response_model=ApiResponse[None])
+def delete_supplier(supplier_id: int, db: Session = Depends(get_db)) -> dict:
+    _get_supplier(supplier_id, db)
     try:
         db.execute(
             text("DELETE FROM supplier WHERE supplier_id = :supplier_id"),
@@ -164,3 +162,4 @@ def delete_supplier(supplier_id: int, db: Session = Depends(get_db)) -> None:
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=500, detail="系統錯誤，刪除供應商失敗，請稍後再試") from exc
+    return success_response("刪除供應商成功")

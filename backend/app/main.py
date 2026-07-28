@@ -1,8 +1,8 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.errors import validation_exception_handler
+from app.errors import http_exception_handler, validation_exception_handler
 from app.routers import customers, inventory, orders, products, reports, suppliers
 
 app = FastAPI(
@@ -21,6 +21,7 @@ app.add_middleware(
 )
 
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
+app.add_exception_handler(HTTPException, http_exception_handler)
 
 app.include_router(products.router)
 app.include_router(customers.router)
@@ -31,10 +32,18 @@ app.include_router(reports.router)
 
 
 @app.get("/")
-def home() -> dict[str, str]:
-    return {"message": "Inventory Management API is running"}
+def home() -> dict:
+    return {
+        "success": True,
+        "message": "Inventory Management API is running",
+        "data": None,
+    }
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+def health() -> dict:
+    return {
+        "success": True,
+        "message": "API health check passed",
+        "data": {"status": "ok"},
+    }
