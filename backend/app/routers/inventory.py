@@ -77,6 +77,39 @@ def list_inventory_records(
     return success_response("查詢庫存異動紀錄成功", [dict(row) for row in rows])
 
 
+def _get_inventory_record(inventory_record_id: int, db: Session) -> dict:
+    try:
+        row = db.execute(
+            text(
+                """
+                SELECT ir.inventory_record_id, ir.product_id, p.product_code,
+                       p.product_name, ir.record_time, ir.change_type,
+                       ir.change_quantity
+                FROM inventory_record ir
+                INNER JOIN product p ON p.product_id = ir.product_id
+                WHERE ir.inventory_record_id = :inventory_record_id
+                """
+            ),
+            {"inventory_record_id": inventory_record_id},
+        ).mappings().first()
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=500, detail="系統錯誤，查詢庫存異動紀錄失敗，請稍後再試") from exc
+    if row is None:
+        raise HTTPException(status_code=404, detail="找不到指定庫存異動紀錄")
+    return dict(row)
+
+
+@router.get("/records/{inventory_record_id}", response_model=ApiResponse[InventoryRecordResponse])
+def get_inventory_record(
+    inventory_record_id: int,
+    db: Session = Depends(get_db),
+) -> dict:
+    return success_response(
+        "查詢庫存異動紀錄成功",
+        _get_inventory_record(inventory_record_id, db),
+    )
+
+
 @router.get("/low-stock", response_model=ApiResponse[list[LowStockResponse]])
 def list_low_stock(threshold: int = 30, db: Session = Depends(get_db)) -> dict:
     try:

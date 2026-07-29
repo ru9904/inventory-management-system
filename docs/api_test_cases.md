@@ -65,6 +65,7 @@
 | T010 |  | 篩選查詢 | `GET /inventory/records` | 依商品查詢庫存異動 | `product_id=1` | Code `200`，`data` 只包含該商品紀錄 |  |  |  |
 | T011 |  | 篩選查詢 | `GET /inventory/records` | 依異動類型查詢 | `change_type=出庫` | Code `200`，`data` 只包含出庫紀錄 |  |  |  |
 | T012 |  | 篩選查詢 | `GET /inventory/records` | 依日期區間查詢 | `start_date=2026-05-01&end_date=2026-05-31` | Code `200`，`data` 只包含區間內紀錄 |  |  |  |
+| T012A |  | 基本查詢 | `GET /inventory/records/{inventory_record_id}` | 查詢單一庫存異動紀錄 | Path parameter | Code `200`，`success=true`，`data.inventory_record_id` 符合查詢 ID |  |  |  |
 | T013 |  | 新增資料 | `POST /products` | 新增商品 | JSON body | Code `201`，`success=true`，`data.product_id` 有值 |  |  |  |
 | T014 |  | 修改資料 | `PUT /products/{product_id}` | 修改商品資料 | JSON body | Code `200`，`success=true`，`data` 為修改後商品 |  |  |  |
 | T015 |  | 刪除資料 | `DELETE /products/{product_id}` | 刪除可刪除商品 | Path parameter | Code `200`，`success=true`，`data=null` |  |  |  |

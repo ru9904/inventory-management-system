@@ -66,6 +66,7 @@ Error:
 - `DELETE /suppliers/{supplier_id}` - 刪除供應商
 - `GET /inventory` - 查詢目前庫存
 - `GET /inventory/records` - 查詢庫存異動紀錄，可用 `product_id`、`change_type`、`start_date`、`end_date` 篩選
+- `GET /inventory/records/{inventory_record_id}` - 查詢單一庫存異動紀錄
 - `GET /inventory/low-stock` - 查詢低庫存商品
 - `POST /inventory/adjustments` - 新增庫存調整紀錄
 - `GET /purchase-orders` - 查詢採購單清單，可用 `supplier_id`、`status`、`start_date`、`end_date` 篩選
