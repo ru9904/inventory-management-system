@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.errors import database_error_message
+from app.errors import database_business_error_message, database_error_message
 from app.responses import success_response
 from app.schemas import (
     ApiResponse,
@@ -20,6 +20,13 @@ from app.schemas import (
 )
 
 router = APIRouter(tags=["orders"])
+
+
+def raise_order_database_error(exc: SQLAlchemyError, fallback: str) -> None:
+    message = database_business_error_message(exc)
+    if message is not None:
+        raise HTTPException(status_code=400, detail=message) from exc
+    raise HTTPException(status_code=500, detail=fallback) from exc
 
 
 def get_product_price(db: Session, product_id: int) -> Decimal:
@@ -261,7 +268,7 @@ def create_purchase_order(
         ) from exc
     except SQLAlchemyError as exc:
         db.rollback()
-        raise HTTPException(status_code=500, detail="系統錯誤，建立採購單失敗，請稍後再試") from exc
+        raise_order_database_error(exc, "系統錯誤，建立採購單失敗，請稍後再試")
 
     return success_response("建立採購單成功", _get_purchase_order(purchase_order_id, db))
 
@@ -303,7 +310,7 @@ def update_purchase_order_status(
         ) from exc
     except SQLAlchemyError as exc:
         db.rollback()
-        raise HTTPException(status_code=500, detail="系統錯誤，更新採購單狀態失敗，請稍後再試") from exc
+        raise_order_database_error(exc, "系統錯誤，更新採購單狀態失敗，請稍後再試")
     return success_response("更新採購單狀態成功", _get_purchase_order(purchase_order_id, db))
 
 
@@ -351,7 +358,7 @@ def cancel_purchase_order(purchase_order_id: int, db: Session = Depends(get_db))
         ) from exc
     except SQLAlchemyError as exc:
         db.rollback()
-        raise HTTPException(status_code=500, detail="系統錯誤，取消採購單失敗，請稍後再試") from exc
+        raise_order_database_error(exc, "系統錯誤，取消採購單失敗，請稍後再試")
 
     return success_response("取消採購單成功", _get_purchase_order(purchase_order_id, db))
 
@@ -422,7 +429,7 @@ def create_sales_order(
         ) from exc
     except SQLAlchemyError as exc:
         db.rollback()
-        raise HTTPException(status_code=500, detail="系統錯誤，建立銷售單失敗，請稍後再試") from exc
+        raise_order_database_error(exc, "系統錯誤，建立銷售單失敗，請稍後再試")
 
     return success_response("建立銷售單成功", _get_sales_order(sales_order_id, db))
 
@@ -464,7 +471,7 @@ def update_sales_order_status(
         ) from exc
     except SQLAlchemyError as exc:
         db.rollback()
-        raise HTTPException(status_code=500, detail="系統錯誤，更新銷售單狀態失敗，請稍後再試") from exc
+        raise_order_database_error(exc, "系統錯誤，更新銷售單狀態失敗，請稍後再試")
     return success_response("更新銷售單狀態成功", _get_sales_order(sales_order_id, db))
 
 
@@ -512,6 +519,6 @@ def cancel_sales_order(sales_order_id: int, db: Session = Depends(get_db)) -> di
         ) from exc
     except SQLAlchemyError as exc:
         db.rollback()
-        raise HTTPException(status_code=500, detail="系統錯誤，取消銷售單失敗，請稍後再試") from exc
+        raise_order_database_error(exc, "系統錯誤，取消銷售單失敗，請稍後再試")
 
     return success_response("取消銷售單成功", _get_sales_order(sales_order_id, db))

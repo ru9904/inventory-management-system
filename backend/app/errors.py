@@ -3,7 +3,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 
-def database_error_message(exc: Exception, fallback: str) -> str:
+def database_business_error_message(exc: Exception) -> str | None:
     original = str(getattr(exc, "orig", exc))
     lower_original = original.lower()
 
@@ -18,7 +18,11 @@ def database_error_message(exc: Exception, fallback: str) -> str:
     if "data truncated" in lower_original:
         return "資料格式不正確，請確認狀態、付款方式或類別是否在允許範圍內"
 
-    return fallback
+    return None
+
+
+def database_error_message(exc: Exception, fallback: str) -> str:
+    return database_business_error_message(exc) or fallback
 
 
 async def validation_exception_handler(
