@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>簡易進銷存管理</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-mark">IM</span>
+          <div>
+            <h1>簡易進銷存</h1>
+            <p>Inventory Console</p>
+          </div>
+        </div>
+
+        <nav class="nav-tabs" aria-label="主要功能">
+          <button class="nav-button active" data-view="products">商品</button>
+          <button class="nav-button" data-view="partners">客戶 / 供應商</button>
+          <button class="nav-button" data-view="inventory">庫存</button>
+          <button class="nav-button" data-view="orders">訂單</button>
+          <button class="nav-button" data-view="reports">報表</button>
+        </nav>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Backend API</p>
+            <h2 id="viewTitle">商品管理</h2>
+          </div>
+          <div class="api-status" id="apiStatus">未連線</div>
+        </header>
+
+        <section class="view active" id="productsView">
+          <div class="toolbar">
+            <label>
+              關鍵字
+              <input id="productKeyword" type="search" placeholder="商品編號或名稱" />
+            </label>
+            <label>
+              類別
+              <select id="productCategory">
+                <option value="">全部</option>
+                <option value="文具">文具</option>
+                <option value="收納">收納</option>
+                <option value="生活用品">生活用品</option>
+              </select>
+            </label>
+            <button class="primary-button" id="loadProducts">查詢</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>商品編號</th>
+                  <th>商品名稱</th>
+                  <th>類別</th>
+                  <th>單價</th>
+                  <th>庫存</th>
+                </tr>
+              </thead>
+              <tbody id="productsTable"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="view" id="partnersView">
+          <div class="split-layout">
+            <section>
+              <div class="section-heading">
+                <h3>客戶</h3>
+                <div class="inline-actions">
+                  <input id="customerKeyword" type="search" placeholder="搜尋客戶" />
+                  <button class="primary-button" id="loadCustomers">查詢</button>
+                </div>
+              </div>
+              <div class="table-wrap compact">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>客戶名稱</th>
+                      <th>聯絡人</th>
+                      <th>電話</th>
+                      <th>城市</th>
+                    </tr>
+                  </thead>
+                  <tbody id="customersTable"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section>
+              <div class="section-heading">
+                <h3>供應商</h3>
+                <div class="inline-actions">
+                  <input id="supplierKeyword" type="search" placeholder="搜尋供應商" />
+                  <button class="primary-button" id="loadSuppliers">查詢</button>
+                </div>
+              </div>
+              <div class="table-wrap compact">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>供應商名稱</th>
+                      <th>聯絡人</th>
+                      <th>電話</th>
+                      <th>城市</th>
+                    </tr>
+                  </thead>
+                  <tbody id="suppliersTable"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" id="inventoryView">
+          <div class="toolbar">
+            <button class="primary-button" id="loadInventory">目前庫存</button>
+            <label>
+              低庫存門檻
+              <input id="lowStockThreshold" type="number" min="0" value="30" />
+            </label>
+            <button class="secondary-button" id="loadLowStock">低庫存</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>商品編號</th>
+                  <th>商品名稱</th>
+                  <th>類別</th>
+                  <th>庫存</th>
+                  <th>狀態</th>
+                </tr>
+              </thead>
+              <tbody id="inventoryTable"></tbody>
+            </table>
+          </div>
+
+          <div class="section-heading records-heading">
+            <h3>庫存異動紀錄</h3>
+            <div class="inline-actions">
+              <input id="recordProductId" type="number" min="1" placeholder="商品 ID" />
+              <select id="recordChangeType">
+                <option value="">全部</option>
+                <option value="入庫">入庫</option>
+                <option value="出庫">出庫</option>
+                <option value="調整">調整</option>
+              </select>
+              <button class="primary-button" id="loadRecords">查詢紀錄</button>
+            </div>
+          </div>
+          <div class="table-wrap compact">
+            <table>
+              <thead>
+                <tr>
+                  <th>紀錄 ID</th>
+                  <th>商品 ID</th>
+                  <th>商品名稱</th>
+                  <th>時間</th>
+                  <th>類型</th>
+                  <th>數量</th>
+                </tr>
+              </thead>
+              <tbody id="recordsTable"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="view" id="ordersView">
+          <div class="toolbar">
+            <button class="primary-button" id="loadPurchaseOrders">採購單</button>
+            <button class="secondary-button" id="loadSalesOrders">銷售單</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>訂單 ID</th>
+                  <th>日期</th>
+                  <th>對象</th>
+                  <th>狀態</th>
+                  <th>付款方式</th>
+                  <th>總金額</th>
+                </tr>
+              </thead>
+              <tbody id="ordersTable"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="view" id="reportsView">
+          <div class="toolbar report-buttons">
+            <button class="primary-button" data-report="sales-summary">商品銷售統計</button>
+            <button class="primary-button" data-report="monthly-sales">每月銷售</button>
+            <button class="primary-button" data-report="monthly-purchases">每月採購</button>
+            <button class="primary-button" data-report="top-sales-products">熱銷商品</button>
+            <button class="primary-button" data-report="inventory-value">庫存總價值</button>
+            <button class="primary-button" data-report="low-stock">低庫存報表</button>
+          </div>
+          <pre class="report-output" id="reportOutput">尚未載入報表</pre>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="./app.js"></script>
+  </body>
+</html>
