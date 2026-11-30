@@ -1,5 +1,3 @@
- -- 08_advanced.sql
-
 DELIMITER $$
 
 -- 採購單明細異動後，自動重算採購單總金額

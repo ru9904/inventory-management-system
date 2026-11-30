@@ -1,5 +1,3 @@
--- 05_indexes.sql
-
 USE `inventory_db`;
 
 EXPLAIN SELECT * FROM product WHERE category = '文具' ORDER BY price DESC;

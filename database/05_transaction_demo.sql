@@ -1,5 +1,3 @@
--- 06_transaction.sql
-
 USE `inventory_db`;
 
 -- -----------------------------------

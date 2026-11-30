@@ -1,5 +1,3 @@
--- 04_views
-
 USE `inventory_db`;
 
 -- 1.商品庫存查詢

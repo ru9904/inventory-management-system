@@ -1,5 +1,3 @@
--- 03_data
-
 USE `inventory_db`;
 
 -- 1. 新增供應商資料

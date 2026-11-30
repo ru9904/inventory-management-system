@@ -1,5 +1,3 @@
--- 02_create
-
 -- 1. 建 DB（必加字元集）
 CREATE DATABASE IF NOT EXISTS inventory_db
   CHARACTER SET utf8mb4 
