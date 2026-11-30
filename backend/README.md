@@ -1,8 +1,8 @@
-# Inventory Management Backend
+# 進銷存管理系統後端
 
-FastAPI backend for the inventory management database project.
+使用 FastAPI 建立的進銷存管理系統後端。
 
-## Setup
+## 安裝與設定
 
 ```bash
 cd backend
@@ -12,22 +12,22 @@ pip install -r requirements.txt
 copy .env.example .env
 ```
 
-Edit `.env` and set your MySQL password.
+編輯 `.env`，設定你的 MySQL 密碼。
 
-## Run
+## 啟動後端
 
 ```bash
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
-Open:
+啟動後可開啟：
 
-- API: http://127.0.0.1:8000
-- Docs: http://127.0.0.1:8000/docs
+- API 首頁：http://127.0.0.1:8000
+- API 文件：http://127.0.0.1:8000/docs
 
-## Response Format
+## 回傳格式
 
-Success:
+成功時：
 
 ```json
 {
@@ -37,7 +37,7 @@ Success:
 }
 ```
 
-Error:
+失敗時：
 
 ```json
 {
@@ -47,7 +47,7 @@ Error:
 }
 ```
 
-## Main APIs
+## 主要 API
 
 - `GET /products` - 查詢商品清單，可用 `keyword`、`category` 篩選
 - `GET /products/{product_id}` - 查詢單一商品

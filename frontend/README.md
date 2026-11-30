@@ -1,42 +1,42 @@
-# Inventory Management Frontend
+# 庫存管理系統前端
 
-Simple static frontend for the FastAPI inventory backend.
+供 FastAPI 進銷存後端使用的簡易靜態網頁前端。
 
-## Run Backend First
+## 先啟動後端
 
 ```bash
 cd backend
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
-Backend URL:
+後端網址：
 
 ```text
 http://127.0.0.1:8000
 ```
 
-## Open Frontend
+## 開啟前端
 
-You can open `frontend/index.html` directly in a browser.
+可以直接使用瀏覽器開啟 `frontend/index.html`。
 
-Or run a static server from the project root:
+也可以在專案根目錄執行以下指令，啟動靜態網頁伺服器：
 
 ```bash
 cd frontend
 python -m http.server 5500
 ```
 
-Then open:
+接著開啟：
 
 ```text
 http://127.0.0.1:5500
 ```
 
-## Current Features
+## 目前功能
 
-- Product list with keyword and category filters
-- Customer and supplier lists with keyword search
-- Inventory and low-stock lookup
-- Inventory records lookup
-- Purchase and sales order lists
-- Report API viewer
+- 商品清單及關鍵字、類別篩選
+- 客戶與供應商清單及關鍵字搜尋
+- 目前庫存與低庫存查詢
+- 庫存異動紀錄查詢
+- 採購單與銷售單清單查詢
+- 報表查詢
