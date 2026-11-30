@@ -1,4 +1,4 @@
-# 庫存管理系統 Inventory Management System
+# 庫存管理系統練習 Inventory Management System
 
 這是一個以 MySQL 為核心的進銷存管理系統專案，模擬供應商、客戶、商品、採購、銷售與庫存異動流程。
 
@@ -37,6 +37,12 @@
 - `inventory_record`：庫存異動紀錄
 
 採購單與商品、銷售單與商品皆為多對多關係，因此透過 `purchase_order_item` 與 `sales_order_item` 兩張明細表記錄單據與商品的關係。
+
+### 資料庫 ER 圖
+
+[![進銷存資料庫 ER 圖](docs/database-design/er-diagram.png)](docs/database-design/er-diagram.png)
+
+點擊圖片可查看原圖。
 
 ER 圖、正規化說明與 Index 查詢計畫比較位於 [docs/database-design](docs/database-design/README.md)。
 
@@ -113,6 +119,3 @@ API 採用統一回傳格式：
 
 後續可延伸：登入與權限、分頁與排序、操作紀錄、Excel/PDF 匯出、Docker、資料分析或 AI 輔助庫存預測。
 
-## 安全提醒
-
-請勿提交 `backend/.env`、資料庫密碼或 `backend/.venv/` 至 GitHub；這些檔案已由 `.gitignore` 排除。
