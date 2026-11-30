@@ -1,4 +1,4 @@
-# 庫存管理系統練習 Inventory Management System
+# 進銷存管理系統練習 Inventory Management System
 
 這是一個以 MySQL 為核心的進銷存管理系統專案，模擬供應商、客戶、商品、採購、銷售與庫存異動流程。
 
