@@ -7,28 +7,31 @@
 | 檔案 | 用途 |
 |---|---|
 | `01_schema.sql` | 建立 `inventory_db`、資料表、外鍵與 `CHECK` 約束。此檔會重新建立資料表。 |
-| `02_seed_data.sql` | 匯入供應商、客戶、商品與展示用測試資料。 |
-| `03_views.sql` | 建立常用查詢的 View。 |
-| `04_indexes.sql` | 建立 Index，並包含查詢計畫比較內容。 |
-| `05_transaction_demo.sql` | 銷售交易示範；只在需要展示交易時執行。 |
-| `06_triggers.sql` | 建立訂單總額與庫存控管 Trigger。 |
+| `02_triggers.sql` | 建立訂單總額與庫存控管 Trigger。 |
+| `03_seed_data.sql` | 匯入供應商、客戶、商品與展示用測試資料。 |
+| `04_views.sql` | 建立常用查詢的 View。 |
+| `05_indexes.sql` | 建立 Index，並包含查詢計畫比較內容。 |
+| `06_transaction_demo.sql` | 銷售交易示範；只在需要展示交易時執行。 |
 
 ## 初始建置順序
 
-請在 MySQL Workbench 依下列順序執行：
+請在同一個 MySQL Workbench 連線中依編號執行：
 
 ```text
 01_schema.sql
-02_seed_data.sql
-03_views.sql
-04_indexes.sql
-06_triggers.sql
+02_triggers.sql
+03_seed_data.sql
+04_views.sql
+05_indexes.sql
 ```
 
-`05_transaction_demo.sql` 是獨立的展示腳本，會異動資料；乾淨建置資料庫時不需要執行它。
+匯入測試資料前需先建立 Trigger，訂單總金額和商品庫存才會更新。
+
+`06_transaction_demo.sql` 是獨立的展示腳本，會異動資料；乾淨建置資料庫時不需要執行它。
 
 ## 注意事項
 
 - `01_schema.sql` 會刪除並重新建立專案資料表，執行前請確認不需要保留現有測試資料。
-- `06_triggers.sql` 會防止庫存異動後變成負數。
+- `02_triggers.sql` 會防止庫存異動後變成負數。
+- 此順序適用於全新建置；建立 Trigger 不會回頭更新先前匯入的資料。現有資料若不一致，需另外檢查及修正，請勿直接重新執行建表或測試資料腳本。
 - 後端從 `backend/.env` 讀取資料庫連線設定；此檔案已排除於 Git 之外。
