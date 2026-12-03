@@ -2,18 +2,10 @@
 
 供 FastAPI 進銷存後端使用的簡易靜態網頁前端。
 
-## 先啟動後端
+## 使用前準備
 
-```bash
-cd backend
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
-```
-
-後端網址：
-
-```text
-http://127.0.0.1:8000
-```
+請依照[後端安裝與啟動說明](../backend/README.md)啟動 FastAPI。
+前端預設連線到 `http://127.0.0.1:8000`。
 
 ## 開啟前端
 
