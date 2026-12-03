@@ -1,6 +1,7 @@
 backend/.venv/
 backend/.env
 /docs/
+/database/migrations/001_inventory_stock_after.sql
 
 __pycache__/
 *.py[cod]
