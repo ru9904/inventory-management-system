@@ -12,7 +12,7 @@ def database_business_error_message(exc: Exception) -> str | None:
     if "duplicate entry" in lower_original:
         return "資料已存在，請確認編號或唯一欄位是否重複"
     if "foreign key constraint fails" in lower_original:
-        return fallback
+        return None
     if "check constraint" in lower_original:
         return "資料不符合限制條件，請確認數量、價格或金額是否正確"
     if "data truncated" in lower_original:

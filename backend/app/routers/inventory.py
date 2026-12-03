@@ -55,7 +55,7 @@ def list_inventory_records(
                 """
                 SELECT ir.inventory_record_id, ir.product_id, p.product_code,
                        p.product_name, ir.record_time, ir.change_type,
-                       ir.change_quantity
+                       ir.change_quantity, ir.stock_after
                 FROM inventory_record ir
                 INNER JOIN product p ON p.product_id = ir.product_id
                 WHERE (:product_id IS NULL OR ir.product_id = :product_id)
@@ -84,7 +84,7 @@ def _get_inventory_record(inventory_record_id: int, db: Session) -> dict:
                 """
                 SELECT ir.inventory_record_id, ir.product_id, p.product_code,
                        p.product_name, ir.record_time, ir.change_type,
-                       ir.change_quantity
+                       ir.change_quantity, ir.stock_after
                 FROM inventory_record ir
                 INNER JOIN product p ON p.product_id = ir.product_id
                 WHERE ir.inventory_record_id = :inventory_record_id

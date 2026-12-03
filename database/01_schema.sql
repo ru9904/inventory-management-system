@@ -154,6 +154,7 @@ CREATE TABLE inventory_record (
     record_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '紀錄時間',
     change_type ENUM('入庫', '出庫', '調整') NOT NULL COMMENT '異動類型',
     change_quantity INT NOT NULL COMMENT '本次異動數量：入庫為正數，出庫為負數',
+    stock_after INT NULL COMMENT '新增紀錄時異動後的庫存數量',
     CONSTRAINT chk_inventory_record_quantity_not_zero CHECK (change_quantity <> 0),
     
 

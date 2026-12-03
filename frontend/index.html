@@ -4,13 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>簡易進銷存管理</title>
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./styles.css?v=20261201-brand" />
   </head>
   <body>
     <div class="app-shell">
       <aside class="sidebar">
         <div class="brand">
-          <span class="brand-mark">IM</span>
+          <span class="brand-mark" role="img" aria-label="庫存箱圖示"><span class="brand-box"></span></span>
           <div>
             <h1>簡易進銷存</h1>
             <p>Inventory Console</p>
@@ -19,9 +19,11 @@
 
         <nav class="nav-tabs" aria-label="主要功能">
           <button class="nav-button active" data-view="products">商品</button>
-          <button class="nav-button" data-view="partners">客戶 / 供應商</button>
+          <button class="nav-button" data-view="customers">客戶</button>
+          <button class="nav-button" data-view="suppliers">供應商</button>
           <button class="nav-button" data-view="inventory">庫存</button>
-          <button class="nav-button" data-view="orders">訂單</button>
+          <button class="nav-button" data-view="salesOrders">銷售單</button>
+          <button class="nav-button" data-view="purchaseOrders">採購單</button>
           <button class="nav-button" data-view="reports">報表</button>
         </nav>
       </aside>
@@ -37,9 +39,11 @@
 
         <section class="view active" id="productsView">
           <div class="toolbar">
+            <button class="primary-button" id="addProduct">新增商品</button>
             <label>
               關鍵字
-              <input id="productKeyword" type="search" placeholder="商品編號或名稱" />
+              <input id="productKeyword" type="search" list="productSearchOptions" placeholder="商品名稱、編號或 ID" autocomplete="off" />
+              <datalist id="productSearchOptions"></datalist>
             </label>
             <label>
               類別
@@ -51,6 +55,7 @@
               </select>
             </label>
             <button class="primary-button" id="loadProducts">查詢</button>
+            <button class="secondary-button" id="clearProducts" type="button">清除條件</button>
           </div>
           <div class="table-wrap">
             <table>
@@ -62,6 +67,7 @@
                   <th>類別</th>
                   <th>單價</th>
                   <th>庫存</th>
+                  <th>操作</th>
                 </tr>
               </thead>
               <tbody id="productsTable"></tbody>
@@ -69,12 +75,12 @@
           </div>
         </section>
 
-        <section class="view" id="partnersView">
-          <div class="split-layout">
+        <section class="view" id="customersView">
             <section>
               <div class="section-heading">
                 <h3>客戶</h3>
                 <div class="inline-actions">
+                  <button class="secondary-button" id="addCustomer">新增客戶</button>
                   <input id="customerKeyword" type="search" placeholder="搜尋客戶" />
                   <button class="primary-button" id="loadCustomers">查詢</button>
                 </div>
@@ -88,17 +94,21 @@
                       <th>聯絡人</th>
                       <th>電話</th>
                       <th>城市</th>
+                      <th>操作</th>
                     </tr>
                   </thead>
                   <tbody id="customersTable"></tbody>
                 </table>
               </div>
             </section>
+        </section>
 
+        <section class="view" id="suppliersView">
             <section>
               <div class="section-heading">
                 <h3>供應商</h3>
                 <div class="inline-actions">
+                  <button class="secondary-button" id="addSupplier">新增供應商</button>
                   <input id="supplierKeyword" type="search" placeholder="搜尋供應商" />
                   <button class="primary-button" id="loadSuppliers">查詢</button>
                 </div>
@@ -112,17 +122,18 @@
                       <th>聯絡人</th>
                       <th>電話</th>
                       <th>城市</th>
+                      <th>操作</th>
                     </tr>
                   </thead>
                   <tbody id="suppliersTable"></tbody>
                 </table>
               </div>
             </section>
-          </div>
         </section>
 
         <section class="view" id="inventoryView">
           <div class="toolbar">
+            <button class="secondary-button" id="adjustInventory">庫存調整</button>
             <button class="primary-button" id="loadInventory">目前庫存</button>
             <label>
               低庫存門檻
@@ -149,7 +160,10 @@
           <div class="section-heading records-heading">
             <h3>庫存異動紀錄</h3>
             <div class="inline-actions">
-              <input id="recordProductId" type="number" min="1" placeholder="商品 ID" />
+              <input id="recordProductId" type="text" list="recordProductOptions" placeholder="搜尋商品名稱或編號" aria-label="搜尋商品名稱或編號" autocomplete="off" />
+              <datalist id="recordProductOptions"></datalist>
+              <input id="recordStart" type="date" aria-label="開始日期" />
+              <input id="recordEnd" type="date" aria-label="結束日期" />
               <select id="recordChangeType">
                 <option value="">全部</option>
                 <option value="入庫">入庫</option>
@@ -169,6 +183,7 @@
                   <th>時間</th>
                   <th>類型</th>
                   <th>數量</th>
+                  <th>操作</th>
                 </tr>
               </thead>
               <tbody id="recordsTable"></tbody>
@@ -177,9 +192,18 @@
         </section>
 
         <section class="view" id="ordersView">
+          <div class="order-tabs" role="tablist" aria-label="訂單功能">
+            <button type="button" class="secondary-button active" id="orderListTab" role="tab" aria-selected="true">查詢銷售單</button>
+            <button type="button" class="secondary-button" id="orderCreateTab" role="tab" aria-selected="false">新增銷售單</button>
+          </div>
+          <div id="orderListPanel">
           <div class="toolbar">
-            <button class="primary-button" id="loadPurchaseOrders">採購單</button>
-            <button class="secondary-button" id="loadSalesOrders">銷售單</button>
+            <label><span id="orderPartnerLabel">客戶</span><input id="orderPartner" type="text" list="orderFilterPartnerOptions" placeholder="搜尋名稱或編號" autocomplete="off" /><datalist id="orderFilterPartnerOptions"></datalist></label>
+            <label>狀態<select id="orderStatus"><option value="">全部</option><option>待處理</option><option>已完成</option><option>已取消</option></select></label>
+            <label>開始日期<input id="orderStart" type="date" /></label>
+            <label>結束日期<input id="orderEnd" type="date" /></label>
+            <button class="primary-button" id="loadPurchaseOrders">查詢採購單</button>
+            <button class="primary-button" id="loadSalesOrders">查詢銷售單</button>
           </div>
           <div class="table-wrap">
             <table>
@@ -190,16 +214,34 @@
                   <th>對象</th>
                   <th>狀態</th>
                   <th>付款方式</th>
-                  <th>總金額</th>
+                  <th class="numeric">總金額</th>
+                  <th>操作</th>
                 </tr>
               </thead>
               <tbody id="ordersTable"></tbody>
             </table>
           </div>
+          </div>
+          <section id="orderCreatePanel" hidden>
+            <h3 id="orderCreateTitle">新增銷售單</h3>
+            <form id="orderCreateForm" class="order-create-form">
+              <div class="order-form-fields">
+                <label><span id="orderCreatePartnerLabel">客戶</span><input id="orderCreatePartner" type="text" list="orderPartnerOptions" placeholder="搜尋名稱或編號" autocomplete="off" required /><datalist id="orderPartnerOptions"></datalist></label>
+                <label>付款方式<select id="orderCreatePayment"><option>現金</option><option>信用卡</option><option>轉帳</option></select></label>
+              </div>
+              <h4>商品明細</h4>
+              <div id="orderCreateItems" class="order-items"></div>
+              <datalist id="orderProductOptions"></datalist>
+              <div class="order-form-actions"><button type="button" class="secondary-button" id="orderAddItem">新增商品明細</button><button type="submit" class="primary-button">建立訂單</button></div>
+              <p id="orderCreateError" role="alert"></p>
+            </form>
+          </section>
         </section>
 
         <section class="view" id="reportsView">
           <div class="toolbar report-buttons">
+            <label>排行筆數<input id="reportLimit" type="number" min="1" max="100" value="10" /></label>
+            <label>低庫存門檻<input id="reportThreshold" type="number" min="0" value="30" /></label>
             <button class="primary-button" data-report="sales-summary">商品銷售統計</button>
             <button class="primary-button" data-report="monthly-sales">每月銷售</button>
             <button class="primary-button" data-report="monthly-purchases">每月採購</button>
@@ -207,12 +249,14 @@
             <button class="primary-button" data-report="inventory-value">庫存總價值</button>
             <button class="primary-button" data-report="low-stock">低庫存報表</button>
           </div>
-          <pre class="report-output" id="reportOutput">尚未載入報表</pre>
+          <div class="table-wrap" id="reportOutput">尚未載入報表</div>
         </section>
       </main>
     </div>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script src="./app.js"></script>
+    <dialog id="editorDialog"><form id="editorForm"><h3 id="dialogTitle"></h3><div id="dialogFields" class="dialog-fields"></div><p id="dialogError" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary-button" id="dialogClose">關閉</button><button type="submit" class="primary-button" id="dialogSave">儲存</button></div></form></dialog>
+    <dialog id="confirmDialog" aria-labelledby="confirmTitle"><form method="dialog"><h3 id="confirmTitle"></h3><p id="confirmMessage"></p><div class="dialog-actions"><button class="secondary-button" value="cancel">返回</button><button class="danger-button" value="confirm">確認取消訂單</button></div></form></dialog>
+    <script src="./app.js?v=20261202-product-search"></script>
   </body>
 </html>

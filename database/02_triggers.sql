@@ -119,6 +119,18 @@ END$$
 
 
 -- 庫存異動前，先確認套用後不會變成負庫存
+DROP TRIGGER IF EXISTS trg_inventory_snapshot_before_insert$$
+
+CREATE TRIGGER trg_inventory_snapshot_before_insert
+BEFORE INSERT ON inventory_record
+FOR EACH ROW
+BEGIN
+    DECLARE current_quantity INT;
+    SELECT quantity INTO current_quantity FROM product
+    WHERE product_id = NEW.product_id FOR UPDATE;
+    SET NEW.stock_after = current_quantity + NEW.change_quantity;
+END$$
+
 DROP TRIGGER IF EXISTS trg_inventory_before_insert$$
 
 CREATE TRIGGER trg_inventory_before_insert

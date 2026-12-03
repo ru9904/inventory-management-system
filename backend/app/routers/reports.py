@@ -28,7 +28,12 @@ def sales_summary(db: Session = Depends(get_db)) -> dict:
                        COALESCE(SUM(soi.quantity), 0) AS sales_quantity,
                        COALESCE(SUM(soi.subtotal), 0) AS sales_amount
                 FROM product p
-                LEFT JOIN sales_order_item soi ON soi.product_id = p.product_id
+                LEFT JOIN (
+                    SELECT item.product_id, item.quantity, item.subtotal
+                    FROM sales_order_item item
+                    INNER JOIN sales_order so ON so.sales_order_id = item.sales_order_id
+                    WHERE so.status <> '已取消'
+                ) soi ON soi.product_id = p.product_id
                 GROUP BY p.product_id, p.product_code, p.product_name, p.category
                 ORDER BY sales_amount DESC, p.product_id ASC
                 """
@@ -49,6 +54,7 @@ def monthly_sales(db: Session = Depends(get_db)) -> dict:
                        COUNT(*) AS order_count,
                        SUM(total_amount) AS total_amount
                 FROM sales_order
+                WHERE status <> '已取消'
                 GROUP BY DATE_FORMAT(sales_date, '%Y-%m')
                 ORDER BY sales_month
                 """
@@ -69,6 +75,7 @@ def monthly_purchases(db: Session = Depends(get_db)) -> dict:
                        COUNT(*) AS order_count,
                        SUM(total_amount) AS total_amount
                 FROM purchase_order
+                WHERE status <> '已取消'
                 GROUP BY DATE_FORMAT(purchase_date, '%Y-%m')
                 ORDER BY purchase_month
                 """
@@ -90,6 +97,8 @@ def top_sales_products(limit: int = 10, db: Session = Depends(get_db)) -> dict:
                        COALESCE(SUM(soi.subtotal), 0) AS sales_amount
                 FROM product p
                 INNER JOIN sales_order_item soi ON soi.product_id = p.product_id
+                INNER JOIN sales_order so ON so.sales_order_id = soi.sales_order_id
+                WHERE so.status <> '已取消'
                 GROUP BY p.product_id, p.product_code, p.product_name, p.category
                 ORDER BY sales_quantity DESC, sales_amount DESC, p.product_id ASC
                 LIMIT :limit

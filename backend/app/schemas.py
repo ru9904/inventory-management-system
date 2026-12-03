@@ -188,6 +188,7 @@ class InventoryRecordResponse(BaseModel):
     record_time: datetime
     change_type: str
     change_quantity: int
+    stock_after: int | None = None
 
 
 class LowStockResponse(BaseModel):
