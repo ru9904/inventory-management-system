@@ -38,14 +38,6 @@
 
 採購單與商品、銷售單與商品皆為多對多關係，因此透過 `purchase_order_item` 與 `sales_order_item` 兩張明細表記錄單據與商品的關係。
 
-### 資料庫 ER 圖
-
-[![進銷存資料庫 ER 圖](docs/database-design/er-diagram.png)](docs/database-design/er-diagram.png)
-
-點擊圖片可查看原圖。
-
-ER 圖、正規化說明與 Index 查詢計畫比較位於 [docs/database-design](docs/database-design/README.md)。
-
 ## 系統流程與資料完整性
 
 1. **採購流程**：建立採購單與明細，新增入庫紀錄；Trigger 自動更新庫存與訂單總額。
@@ -61,9 +53,6 @@ inventory-management-system/
 ├── database/                      # MySQL schema、測試資料、View、Index、Transaction、Trigger
 ├── backend/                       # FastAPI 後端與 API 文件說明
 ├── frontend/                      # 簡易網頁前端
-├── docs/
-│   ├── api_test_cases.md          # Swagger API 測試紀錄
-│   ├── database-design/           # ER 圖、正規化與 EXPLAIN 比較
 └── README.md
 ```
 
@@ -105,7 +94,7 @@ API 採用統一回傳格式：
 }
 ```
 
-已完成 Swagger UI 手動測試紀錄，包含基本查詢、篩選、CRUD、訂單流程、報表與錯誤處理；詳見 [docs/api_test_cases.md](docs/api_test_cases.md)。
+已使用 Swagger UI 進行手動測試，涵蓋基本查詢、篩選、CRUD、訂單流程、報表與錯誤處理。
 
 ## 專案狀態
 
