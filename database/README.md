@@ -6,7 +6,7 @@
 
 | 檔案 | 用途 |
 |---|---|
-| `01_schema.sql` | 建立 `inventory_db`、資料表、外鍵與 `CHECK` 約束。此檔會重新建立資料表。 |
+| `01_schema.sql` | 建立 `inventory_db`、資料表、外鍵與 `CHECK` 約束，此檔會重新建立資料表。 |
 | `02_triggers.sql` | 建立訂單總額與庫存控管 Trigger。 |
 | `03_seed_data.sql` | 匯入供應商、客戶、商品與展示用測試資料。 |
 | `04_views.sql` | 建立常用查詢的 View。 |
